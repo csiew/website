@@ -7,14 +7,111 @@ interface Props {
 
 const { page } = Astro.props;
 const meta = PAGE_META[page];
+const activeKey = meta.activeTab ?? "none";
+const inactiveTabs = MENU_TABS.filter((tab) => tab.key !== meta.activeTab);
+
+// Fallback geometry (reference layout at 900px wide); the inline script below
+// re-measures the real tab/bar boxes on load and on resize and rebuilds these
+// paths and the viewBox in actual pixels.
+const FALLBACK_SILHOUETTE =
+  "M0 72 L0 56 L60 56 C70 56 82 48 82 36 L82 30 A18 18 0 0 1 100 12 L149 12 A18 18 0 0 1 167 30 L167 36 C167 48 164.5 50 171.5 50 C178.5 50 176 48 176 36 L176 30 A18 18 0 0 1 194 12 L263 12 A18 18 0 0 1 281 30 L281 36 C281 48 278.5 50 285.5 50 C292.5 50 290 48 290 36 L290 30 A18 18 0 0 1 308 12 L354 12 A18 18 0 0 1 372 30 L372 36 C372 48 382 56 394 56 L900 56 L900 72 Z";
+const FALLBACK_DYES_ACTIVE: Record<string, string> = {
+  home: "M60 72 L60 56 C70 56 82 48 82 36 L82 30 A18 18 0 0 1 100 12 L149 12 A18 18 0 0 1 167 30 L167 36 C167 48 164.5 50 171.5 50 L171.5 72 Z",
+  projects:
+    "M171.5 72 L171.5 50 C178.5 50 176 48 176 36 L176 30 A18 18 0 0 1 194 12 L263 12 A18 18 0 0 1 281 30 L281 36 C281 48 278.5 50 285.5 50 L285.5 72 Z",
+  posts:
+    "M285.5 72 L285.5 50 C292.5 50 290 48 290 36 L290 30 A18 18 0 0 1 308 12 L354 12 A18 18 0 0 1 372 30 L372 36 C372 48 384 56 394 56 L394 72 Z"
+};
+const FALLBACK_DYES_INACTIVE: Record<string, string> = {
+  home: "M60 56 L60 56 C70 56 82 48 82 36 L82 30 A18 18 0 0 1 100 12 L149 12 A18 18 0 0 1 167 30 L167 36 C167 48 164.5 50 171.5 50 L171.5 56 Z",
+  projects:
+    "M171.5 56 L171.5 50 C178.5 50 176 48 176 36 L176 30 A18 18 0 0 1 194 12 L263 12 A18 18 0 0 1 281 30 L281 36 C281 48 278.5 50 285.5 50 L285.5 56 Z",
+  posts:
+    "M285.5 56 L285.5 50 C292.5 50 290 48 290 36 L290 30 A18 18 0 0 1 308 12 L354 12 A18 18 0 0 1 372 30 L372 36 C372 48 384 56 394 56 L394 56 Z"
+};
+const FALLBACK_ACTIVE_STITCH: Record<string, string> = {
+  home: "M5 67 L5 61 L65 61 C73 61 87 47 87 36 L87 30 A13 13 0 0 1 100 17 L149 17 A13 13 0 0 1 162 30 L162 36 C162 47 164.5 61 171.5 61 L895 61 L895 67 Z",
+  projects:
+    "M5 67 L5 61 L171.5 61 C178.5 61 181 47 181 36 L181 30 A13 13 0 0 1 194 17 L263 17 A13 13 0 0 1 276 30 L276 36 C276 47 278.5 61 285.5 61 L895 61 L895 67 Z",
+  posts:
+    "M5 67 L5 61 L285.5 61 C292.5 61 295 47 295 36 L295 30 A13 13 0 0 1 308 17 L354 17 A13 13 0 0 1 367 30 L367 36 C367 47 381 61 389 61 L895 61 L895 67 Z",
+  none: "M5 67 L5 61 L895 61 L895 67 Z"
+};
+const FALLBACK_LOOPS: Record<string, string> = {
+  home: "M65 51 L171.5 51 L171.5 55 C164.5 55 162 47 162 36 L162 30 A13 13 0 0 0 149 17 L100 17 A13 13 0 0 0 87 30 L87 36 C87 47 73 51 65 51 Z",
+  projects:
+    "M171.5 55 L171.5 51 L285.5 51 L285.5 55 C278.5 55 276 47 276 36 L276 30 A13 13 0 0 0 263 17 L194 17 A13 13 0 0 0 181 30 L181 36 C181 47 178.5 55 171.5 55 Z",
+  posts:
+    "M285.5 55 L285.5 51 L389 51 C386 51 367 47 367 36 L367 30 A13 13 0 0 0 354 17 L308 17 A13 13 0 0 0 295 30 L295 36 C295 47 292.5 55 285.5 55 Z"
+};
 ---
 
 <header class="menubar" style={`--page-colour:${meta.colour}`}>
+  <svg
+    class="menubar-sheet"
+    data-menubar-sheet
+    viewBox="0 0 900 72"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <defs>
+      <pattern id="felt-fibres" width="240" height="240" patternUnits="userSpaceOnUse">
+        <image href="/felt-fibres.svg" width="240" height="240"/>
+      </pattern>
+      <linearGradient id="sheet-light" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffffff" stop-opacity="0.20"/>
+        <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#000000" stop-opacity="0.10"/>
+      </linearGradient>
+      <filter id="sheet-grain-coarse" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="3" seed="5" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 0.6 0.6 0 0" result="a"/>
+        <feComposite in="a" in2="SourceAlpha" operator="in"/>
+      </filter>
+      <filter id="sheet-grain-fine" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 0.6 0.6 0 0" result="a"/>
+        <feComposite in="a" in2="SourceAlpha" operator="in"/>
+      </filter>
+      <filter id="sheet-fuzz" x="-2%" y="-10%" width="104%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="2" seed="7" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <clipPath id="sheet-clip">
+        <path data-sheet-clip d={FALLBACK_SILHOUETTE}/>
+      </clipPath>
+    </defs>
+    <g clip-path="url(#sheet-clip)" filter="url(#sheet-fuzz)">
+      <rect width="100%" height="100%" style="fill:var(--page-colour)"/>
+      {meta.activeTab && (
+        <path data-dye-active d={FALLBACK_DYES_ACTIVE[meta.activeTab]} style="fill:var(--page-colour)"/>
+      )}
+      <path data-sheet-stitch-active-shadow d={FALLBACK_ACTIVE_STITCH[activeKey]} fill="none" stroke="#000000" stroke-opacity="0.16" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" transform="translate(0.8 1)"/>
+      <path data-sheet-stitch-active-highlight d={FALLBACK_ACTIVE_STITCH[activeKey]} fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" transform="translate(-0.6 -0.6)"/>
+      <path data-sheet-stitch-active d={FALLBACK_ACTIVE_STITCH[activeKey]} fill="none" stroke="#2a1c0e" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round"/>
+      {inactiveTabs.map((tab) => (
+        <path data-dye-inactive={tab.key} d={FALLBACK_DYES_INACTIVE[tab.key]} style={`fill:${tab.colour}`}/>
+      ))}
+      <rect width="100%" height="100%" fill="#000000" filter="url(#sheet-grain-coarse)" opacity="0.5" style="mix-blend-mode:soft-light"/>
+      <rect width="100%" height="100%" fill="#000000" filter="url(#sheet-grain-fine)" opacity="0.4" style="mix-blend-mode:soft-light"/>
+      <rect width="100%" height="100%" fill="url(#felt-fibres)"/>
+      <rect width="100%" height="100%" fill="url(#sheet-light)"/>
+      {inactiveTabs.map((tab) => (
+        <>
+          <path data-sheet-stitch-tab={tab.key} data-stitch-kind="shadow" d={FALLBACK_LOOPS[tab.key]} fill="none" stroke="#000000" stroke-opacity="0.16" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" transform="translate(0.8 1)"/>
+          <path data-sheet-stitch-tab={tab.key} data-stitch-kind="highlight" d={FALLBACK_LOOPS[tab.key]} fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" transform="translate(-0.6 -0.6)"/>
+          <path data-sheet-stitch-tab={tab.key} data-stitch-kind="main" d={FALLBACK_LOOPS[tab.key]} fill="none" stroke="#2a1c0e" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round"/>
+        </>
+      ))}
+    </g>
+  </svg>
   <nav class="menubar-tabs" aria-label="Primary">
     {MENU_TABS.map((tab) => (
       <a
         class="menubar-tab"
         href={tab.href}
+        data-tab-key={tab.key}
         style={`--tab-colour:${tab.colour}`}
         aria-current={meta.activeTab === tab.key ? "page" : undefined}
       >
@@ -23,4 +120,152 @@ const meta = PAGE_META[page];
     ))}
   </nav>
   <div class="menubar-band" aria-hidden="true"></div>
+  <script is:inline>
+    (() => {
+      const header = document.querySelector(".menubar");
+      const svg = header?.querySelector("[data-menubar-sheet]");
+      const band = header?.querySelector(".menubar-band");
+      const tabs = header ? [...header.querySelectorAll(".menubar-tab")] : [];
+      if (!header || !svg || !(band instanceof HTMLElement) || tabs.length === 0) return;
+      const clipPath = svg.querySelector("[data-sheet-clip]");
+      const activeStitchEls = svg.querySelectorAll("[data-sheet-stitch-active], [data-sheet-stitch-active-shadow], [data-sheet-stitch-active-highlight]");
+      const activeDyeEl = svg.querySelector("[data-dye-active]");
+      const inactiveDyeEls = [...svg.querySelectorAll("[data-dye-inactive]")];
+      const tabStitchEls = [...svg.querySelectorAll("[data-sheet-stitch-tab]")];
+      const f = (n) => Math.round(n * 10) / 10;
+      function build() {
+        const hr = header.getBoundingClientRect();
+        const W = hr.width, H = hr.height;
+        if (!W || !H) return;
+        svg.setAttribute("viewBox", `0 0 ${f(W)} ${f(H)}`);
+        const L = (r) => ({ x: r.left - hr.left, y: r.top - hr.top, w: r.width, h: r.height, r: r.right - hr.left, b: r.bottom - hr.top });
+        const bandR = L(band.getBoundingClientRect());
+        const trs = tabs.map((t) => L(t.getBoundingClientRect()));
+        const bandTop = bandR.y, bandBottom = bandR.b;
+        const FLARE = 22, LIFT = 20, IN = 5;
+        const Rc = parseFloat(getComputedStyle(tabs[0]).borderTopLeftRadius) || 18;
+        const cusps = [];
+        for (let i = 1; i < trs.length; i++) {
+          cusps.push({ x: ((trs[i - 1].r + FLARE) + (trs[i].x - FLARE)) / 2, y: bandTop - 6 });
+        }
+        const bounds = (i) => ({
+          lx: i === 0 ? trs[i].x - FLARE : cusps[i - 1].x,
+          ly: i === 0 ? bandTop : cusps[i - 1].y,
+          rx: i === trs.length - 1 ? trs[i].r + FLARE : cusps[i].x,
+          ry: i === trs.length - 1 ? bandTop : cusps[i].y
+        });
+        const tabOutline = (t, inset) => {
+          const iR = Math.max(Rc - inset, 2);
+          return ` L${f(t.x + inset)} ${f(t.y + Rc)} A${f(iR)} ${f(iR)} 0 0 1 ${f(t.x + Rc)} ${f(t.y + inset)} L${f(t.r - Rc)} ${f(t.y + inset)} A${f(iR)} ${f(iR)} 0 0 1 ${f(t.r - inset)} ${f(t.y + Rc)} L${f(t.r - inset)} ${f(bandTop - LIFT)}`;
+        };
+        // One combined silhouette: bar top -> flare -> tab -> flare -> bar.
+        let d = `M0 ${f(H)} L0 ${f(bandTop)}`;
+        trs.forEach((t, i) => {
+          if (i === 0) {
+            d += ` L${f(t.x - FLARE)} ${f(bandTop)} C${f(t.x - FLARE + 10)} ${f(bandTop)} ${f(t.x)} ${f(bandTop - 8)} ${f(t.x)} ${f(bandTop - LIFT)}`;
+          } else {
+            const c = cusps[i - 1];
+            d += ` C${f(c.x + 7)} ${f(c.y)} ${f(t.x)} ${f(bandTop - 8)} ${f(t.x)} ${f(bandTop - LIFT)}`;
+          }
+          d += ` L${f(t.x)} ${f(t.y + Rc)} A${f(Rc)} ${f(Rc)} 0 0 1 ${f(t.x + Rc)} ${f(t.y)} L${f(t.r - Rc)} ${f(t.y)} A${f(Rc)} ${f(Rc)} 0 0 1 ${f(t.r)} ${f(t.y + Rc)} L${f(t.r)} ${f(bandTop - LIFT)}`;
+          if (i < trs.length - 1) {
+            const c = cusps[i];
+            d += ` C${f(t.r)} ${f(bandTop - 8)} ${f(c.x - 7)} ${f(c.y)} ${f(c.x)} ${f(c.y)}`;
+          } else {
+            d += ` C${f(t.r)} ${f(bandTop - 8)} ${f(t.r + 10)} ${f(bandTop)} ${f(t.r + FLARE)} ${f(bandTop)}`;
+          }
+        });
+        d += ` L${f(W)} ${f(bandTop)} L${f(W)} ${f(H)} Z`;
+        clipPath?.setAttribute("d", d);
+        // Dye regions: active tab continues into the bar; inactive tabs end at the bar top.
+        const activeIdx = tabs.findIndex((t) => t.getAttribute("aria-current") === "page");
+        const dyeShape = (i, skirt) => {
+          const t = trs[i];
+          const { lx, ly, rx, ry } = bounds(i);
+          const bot = skirt ? bandBottom : bandTop;
+          let dd = `M${f(lx)} ${f(bot)} L${f(lx)} ${f(ly)}`;
+          if (i === 0) {
+            dd += ` C${f(lx + 10)} ${f(bandTop)} ${f(t.x)} ${f(bandTop - 8)} ${f(t.x)} ${f(bandTop - LIFT)}`;
+          } else {
+            dd += ` C${f(lx + 7)} ${f(ly)} ${f(t.x)} ${f(bandTop - 8)} ${f(t.x)} ${f(bandTop - LIFT)}`;
+          }
+          dd += ` L${f(t.x)} ${f(t.y + Rc)} A${f(Rc)} ${f(Rc)} 0 0 1 ${f(t.x + Rc)} ${f(t.y)} L${f(t.r - Rc)} ${f(t.y)} A${f(Rc)} ${f(Rc)} 0 0 1 ${f(t.r)} ${f(t.y + Rc)} L${f(t.r)} ${f(bandTop - LIFT)}`;
+          if (i === trs.length - 1) {
+            dd += ` C${f(t.r)} ${f(bandTop - 8)} ${f(rx - 10)} ${f(bandTop)} ${f(rx)} ${f(bandTop)}`;
+          } else {
+            dd += ` C${f(t.r)} ${f(bandTop - 8)} ${f(rx - 7)} ${f(ry)} ${f(rx)} ${f(ry)}`;
+          }
+          dd += ` L${f(rx)} ${f(bot)} Z`;
+          return dd;
+        };
+        if (activeIdx >= 0 && activeDyeEl) activeDyeEl.setAttribute("d", dyeShape(activeIdx, true));
+        inactiveDyeEls.forEach((el) => {
+          const idx = tabs.findIndex((t) => t.dataset.tabKey === el.dataset.dyeInactive);
+          if (idx >= 0) el.setAttribute("d", dyeShape(idx, false));
+        });
+        // Stitching for the active piece (active tab + bar as one), or the bar alone.
+        let activeStitch;
+        if (activeIdx < 0) {
+          activeStitch = `M${IN} ${f(H - IN)} L${IN} ${f(bandTop + IN)} L${f(W - IN)} ${f(bandTop + IN)} L${f(W - IN)} ${f(H - IN)} Z`;
+        } else {
+          const t = trs[activeIdx];
+          const lx = activeIdx === 0 ? t.x - FLARE + IN : cusps[activeIdx - 1].x;
+          const rx = activeIdx === trs.length - 1 ? t.r + FLARE - IN : cusps[activeIdx].x;
+          let s = `M${IN} ${f(H - IN)} L${IN} ${f(bandTop + IN)} L${f(lx)} ${f(bandTop + IN)}`;
+          if (activeIdx === 0) {
+            s += ` C${f(lx + 8)} ${f(bandTop + IN)} ${f(t.x + IN)} ${f(bandTop - 9)} ${f(t.x + IN)} ${f(bandTop - LIFT)}`;
+          } else {
+            s += ` C${f(lx + 7)} ${f(bandTop + IN)} ${f(t.x + IN)} ${f(bandTop - 9)} ${f(t.x + IN)} ${f(bandTop - LIFT)}`;
+          }
+          s += tabOutline(t, IN);
+          if (activeIdx === trs.length - 1) {
+            s += ` C${f(t.r - IN)} ${f(bandTop - 9)} ${f(rx - 8)} ${f(bandTop + IN)} ${f(rx)} ${f(bandTop + IN)}`;
+          } else {
+            s += ` C${f(t.r - IN)} ${f(bandTop - 9)} ${f(rx - 7)} ${f(bandTop + IN)} ${f(rx)} ${f(bandTop + IN)}`;
+          }
+          s += ` L${f(W - IN)} ${f(bandTop + IN)} L${f(W - IN)} ${f(H - IN)} Z`;
+          activeStitch = s;
+        }
+        activeStitchEls.forEach((p) => p.setAttribute("d", activeStitch));
+        // Closed stitch loop per inactive tab (its own piece).
+        const loopFor = (i) => {
+          const t = trs[i];
+          const { lx, ly, rx, ry } = bounds(i);
+          const lxI = i === 0 ? t.x - FLARE + IN : lx;
+          const lyI = i === 0 ? bandTop - IN : ly + IN;
+          const rxI = i === trs.length - 1 ? t.r + FLARE - IN : rx;
+          const ryI = i === trs.length - 1 ? bandTop - IN : ry + IN;
+          const iR = Math.max(Rc - IN, 2);
+          let s = `M${f(lxI)} ${f(lyI)}`;
+          if (i > 0) s += ` L${f(lxI)} ${f(bandTop - IN)}`;
+          s += ` L${f(rxI)} ${f(bandTop - IN)}`;
+          if (i < trs.length - 1) s += ` L${f(rxI)} ${f(ryI)}`;
+          if (i === trs.length - 1) {
+            s += ` C${f(rxI - 3)} ${f(bandTop - IN)} ${f(t.r - IN)} ${f(bandTop - 9)} ${f(t.r - IN)} ${f(bandTop - LIFT)}`;
+          } else {
+            s += ` C${f(rxI - 7)} ${f(ryI)} ${f(t.r - IN)} ${f(bandTop - 9)} ${f(t.r - IN)} ${f(bandTop - LIFT)}`;
+          }
+          s += ` L${f(t.r - IN)} ${f(t.y + Rc)} A${f(iR)} ${f(iR)} 0 0 0 ${f(t.r - Rc)} ${f(t.y + IN)} L${f(t.x + Rc)} ${f(t.y + IN)} A${f(iR)} ${f(iR)} 0 0 0 ${f(t.x + IN)} ${f(t.y + Rc)} L${f(t.x + IN)} ${f(bandTop - LIFT)}`;
+          if (i === 0) {
+            s += ` C${f(t.x + IN)} ${f(bandTop - 9)} ${f(lxI + 8)} ${f(bandTop - IN)} ${f(lxI)} ${f(bandTop - IN)}`;
+          } else {
+            s += ` C${f(t.x + IN)} ${f(bandTop - 9)} ${f(lxI + 7)} ${f(lyI)} ${f(lxI)} ${f(lyI)}`;
+          }
+          s += " Z";
+          return s;
+        };
+        const loops = new Map();
+        tabStitchEls.forEach((el) => {
+          const key = el.dataset.sheetStitchTab;
+          const idx = tabs.findIndex((t) => t.dataset.tabKey === key);
+          if (idx < 0) return;
+          if (!loops.has(key)) loops.set(key, loopFor(idx));
+          el.setAttribute("d", loops.get(key));
+        });
+      }
+      build();
+      window.addEventListener("resize", build);
+      if (document.fonts?.ready) document.fonts.ready.then(build).catch(() => {});
+    })();
+  </script>
 </header>
