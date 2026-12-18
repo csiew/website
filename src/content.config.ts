@@ -1,6 +1,7 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
+import { PROJECT_GLYPH_NAMES } from "./lib/glyphs";
 
 const posts = defineCollection({
   loader: glob({ pattern: "**/*.md", base: "./src/content/posts" }),
@@ -23,6 +24,7 @@ const projects = defineCollection({
     title: z.string(),
     subtitle: z.string(),
     slug: z.string(),
+    glyph: z.enum(PROJECT_GLYPH_NAMES),
     tags: z.array(z.string()).optional().default([]),
     stack: z.array(z.string()).optional().default([]),
     status: z.string().optional(),

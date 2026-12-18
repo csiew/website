@@ -1,0 +1,64 @@
+# Requirements map
+
+Id prefix: WEB
+
+## What an area means in this project
+An area is a visitor-facing part of the static Astro site with one purpose. `site-frame` owns the document shell, centered content column and aligned chrome, theme, global menubar, footer, shared glyph library and route contracts shared by every page; `home-page` owns the homepage presentation; `content-pages` owns project, post and tag presentation. Astro page files belong to the area that matches their visitor-facing output, while shared layout, chrome and glyph primitives belong to `site-frame`. Three areas cover the static site.
+
+## Areas
+| Area | File | Covers | Code folders | Depends on |
+|---|---|---|---|---|
+| site-frame | site-frame.md | Base layout metadata and document shell, centered content column and aligned chrome, global tab menubar, page-colour band geometry, footer contact block, theme cycle, shared visual tokens and palette, flat pictogram glyph primitives, route preservation, focus/selection/reduced-motion baseline and the 404 fallback | src/layouts/BaseLayout.astro, src/components/MenuBar.astro, src/components/SiteFooter.astro, src/components/Glyph.astro, src/pages/404.astro, src/styles/main.css, src/styles/site-chrome.css, src/styles/not-found.css, src/lib/pages.ts, src/lib/glyphs.ts, src/lib/site.ts, src/lib/contact.ts | None |
+| home-page | home-page.md | Homepage three-stanza prose, word-adjacent glyphs and restrained poster scale | src/pages/index.astro, src/components/Home.astro, src/components/Glyph.astro, src/lib/glyphs.ts, src/styles/home.css | site-frame |
+| content-pages | content-pages.md | Project, post and tag indexes with purposeful glyphs, centered article pages and shared row/article styles | src/pages/projects/, src/pages/posts/, src/pages/tags/, src/components/ProjectList.astro, src/components/PostList.astro, src/components/TagList.astro, src/components/Glyph.astro, src/content.config.ts, src/content/projects, src/styles/link-list.css, src/styles/article.css, src/styles/project.css | site-frame |
+
+## Requirements by area
+### site-frame (site-frame.md)
+- WEB-FRAME-001 · Shared visual tokens and display typography · must do · implemented
+- WEB-FRAME-002 · Global tab menubar · must do · implemented
+- WEB-FRAME-003 · Shared footer with contact anchor · must do · implemented
+- WEB-FRAME-004 · Theme cycle and persistence · must do · implemented
+- WEB-FRAME-005 · Route, content and SEO preservation · must do · implemented
+- WEB-FRAME-006 · 404 page with lost-page glyph · must do · implemented
+- WEB-FRAME-007 · Focus, selection and reduced-motion baseline · how well · implemented
+- WEB-FRAME-008 · Page colours, tab-to-band geometry and tab sizing · must do · implemented
+- WEB-FRAME-009 · Shared pictogram glyph library · must do · implemented
+- WEB-FRAME-010 · Centered content column and aligned chrome · must do · implemented
+
+### home-page (home-page.md)
+- WEB-HOME-001 · Three-stanza prose homepage · must do · implemented
+- WEB-HOME-002 · Word-adjacent glyphs · must do · implemented
+- WEB-HOME-003 · Static homepage without shuffle · must do · implemented
+- WEB-HOME-004 · Restrained responsive poster fit · how well · implemented
+
+### content-pages (content-pages.md)
+- WEB-CONTENT-001 · Projects index · must do · implemented
+- WEB-CONTENT-002 · Posts index · must do · implemented
+- WEB-CONTENT-003 · Project detail article · must do · implemented
+- WEB-CONTENT-004 · Post detail article · must do · implemented
+- WEB-CONTENT-005 · Tag index · must do · implemented
+- WEB-CONTENT-006 · Inner-page readability and responsive layout · how well · implemented
+
+## Links
+- WEB-FRAME-001 related to WEB-FRAME-008, WEB-FRAME-009 — shared tokens, palette and glyph helper classes.
+- WEB-FRAME-002 needs WEB-FRAME-008 — the menubar tabs rely on page colours and active-tab geometry.
+- WEB-FRAME-003 related to WEB-FRAME-010 — footer content shares the centered content column.
+- WEB-FRAME-006 needs WEB-FRAME-009 — the 404 fallback renders the shared lost-page glyph.
+- WEB-FRAME-007 limits WEB-FRAME-001, WEB-FRAME-002, WEB-FRAME-003, WEB-FRAME-004, WEB-FRAME-005, WEB-FRAME-006, WEB-FRAME-008, WEB-FRAME-009, WEB-FRAME-010, WEB-HOME-001, WEB-HOME-002, WEB-HOME-003, WEB-HOME-004, WEB-CONTENT-001, WEB-CONTENT-002, WEB-CONTENT-003, WEB-CONTENT-004, WEB-CONTENT-005, WEB-CONTENT-006 — focus, selection and reduced-motion rules apply across shared chrome and page content.
+- WEB-FRAME-008 needs WEB-FRAME-001, WEB-FRAME-002, related to WEB-FRAME-010 — tab colours and band geometry build on shared tokens and menubar structure and align with the centered chrome.
+- WEB-FRAME-009 related to WEB-FRAME-001 — glyph fill and stroke classes consume the palette tokens.
+- WEB-FRAME-010 needs WEB-FRAME-001, WEB-FRAME-002, related to WEB-CONTENT-006, WEB-HOME-004 — centered content column and aligned chrome use shared tokens and menubar structure and frame the inner pages and homepage.
+- WEB-HOME-001 needs WEB-FRAME-002 — the homepage renders under the global menubar with the Home tab active.
+- WEB-HOME-002 needs WEB-FRAME-009, related to WEB-HOME-004 — word-adjacent glyphs come from the shared glyph library and must fit narrow viewports.
+- WEB-HOME-003 related to WEB-FRAME-003 — no shuffle control or prop appears in the footer or layout.
+- WEB-HOME-004 related to WEB-HOME-002, WEB-FRAME-010 — responsive checks cover the word-adjacent glyph spans within the centered content column.
+- WEB-CONTENT-001 needs WEB-FRAME-009 — project rows render glyphs from the shared glyph library.
+- WEB-CONTENT-002 needs WEB-FRAME-009 — post rows render the shared note glyph.
+- WEB-CONTENT-003 related to WEB-CONTENT-004, WEB-FRAME-010 — project detail shares article styles with posts, starts its title directly in the centered column and does not render a detail glyph.
+- WEB-CONTENT-004 related to WEB-CONTENT-003 — both use shared article styles.
+- WEB-CONTENT-005 related to WEB-CONTENT-001, WEB-CONTENT-002 — tag pages reuse the project and post list components.
+- WEB-CONTENT-006 limits WEB-CONTENT-001, WEB-CONTENT-002, WEB-CONTENT-003, WEB-CONTENT-004, WEB-CONTENT-005, related to WEB-FRAME-010 — responsive width, centered column and measure checks apply across all inner content pages.
+
+## Rules that apply everywhere
+- No requirement records link to plan files.
+- Requirement tests carry the requirement id as the start of the test title.

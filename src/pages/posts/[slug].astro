@@ -36,6 +36,7 @@ const structuredData = {
 ---
 
 <BaseLayout
+  page="posts"
   title={title}
   description={post.data.subtitle}
   pathname={pathname}
@@ -47,14 +48,14 @@ const structuredData = {
   noindex={post.data.private}
   structuredData={structuredData}
 >
-  <article class="post">
-    <div class="post-header">
-      <h2>{post.data.title}</h2>
-      <p class="subtitle">{post.data.subtitle}</p>
-      <sub class="timestamp">{formatDate(post.data.publishedAt)}</sub>
+  <article class="article post">
+    <header class="article-header">
+      <h1 class="article-title">{post.data.title}</h1>
+      <p class="article-subtitle">{post.data.subtitle}</p>
+      <p class="article-meta"><time datetime={post.data.publishedAt.toISOString()}>{formatDate(post.data.publishedAt)}</time></p>
       <TagList tags={post.data.tags} ariaLabel={`${post.data.title} tags`} />
-    </div>
-    <div class="post-body">
+    </header>
+    <div class="article-body">
       <Content />
     </div>
   </article>

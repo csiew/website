@@ -1,55 +1,72 @@
-section.link-list {
+.index-list {
   width: 100%;
-  border-top: 1px solid rgba(var(--fg-rgb), 0.28);
-}
-
-section.link-list article {
-  width: 100%;
+  list-style: none;
   margin: 0;
-  padding: 1.25rem 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(9rem, auto);
-  grid-template-areas:
-    "title meta"
-    "subtitle meta"
-    "tags tags";
-  gap: 0.25rem 1.5rem;
-  border-bottom: 1px solid rgba(var(--fg-rgb), 0.16);
-}
-
-section.link-list h3 {
-  grid-area: title;
   padding: 0;
-  font-size: clamp(1.45rem, 2.8vw, 2.1rem);
-  font-weight: 500;
-  line-height: 1.05;
+  border-top: 1px solid var(--rule);
 }
 
-section.link-list h3 a {
-  color: var(--fg);
+.index-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: clamp(0.75rem, 1.6vw, 1.35rem);
+  margin: 0;
+  padding: clamp(1.1rem, 2vw, 1.65rem) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.index-glyph {
+  width: clamp(2.25rem, 3.5vw, 3.25rem);
+  height: clamp(2.25rem, 3.5vw, 3.25rem);
+  flex: 0 0 auto;
+  margin-top: 0.1em;
+}
+
+.index-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.index-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.65rem, 3.2vw, 2.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.index-title a {
+  color: var(--ink);
   text-decoration: none;
 }
 
-section.link-list h3 a:hover {
-  color: var(--accent);
+.index-title a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
 }
 
-section.link-list p.subtitle {
-  grid-area: subtitle;
-  padding: 0;
-  color: var(--fg-secondary);
-  font-size: 1rem;
-  line-height: 1.48;
+.index-subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(0.98rem, 1.4vw, 1.1rem);
+  line-height: 1.45;
 }
 
-section.link-list sub.timestamp {
-  grid-area: meta;
-  align-self: start;
-  color: var(--fg-secondary);
-  font-family: var(--label-font);
+.index-meta {
+  padding-top: 0.3em;
+  color: var(--muted);
+  font-family: var(--font-body);
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   line-height: 1.4;
   text-align: right;
   text-transform: uppercase;
@@ -57,20 +74,19 @@ section.link-list sub.timestamp {
 }
 
 .tag-list {
-  grid-area: tags;
   list-style: none;
-  margin: 0.25rem 0 0;
+  margin: 0.15rem 0 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 0.6rem;
+  gap: 0.3rem 0.65rem;
 }
 
 .tag-list li {
   margin: 0;
   padding: 0;
-  color: var(--fg-secondary);
-  font-family: var(--label-font);
+  color: var(--muted);
+  font-family: var(--font-body);
   font-size: 0.68rem;
   font-weight: 650;
   letter-spacing: 0.04em;
@@ -79,7 +95,7 @@ section.link-list sub.timestamp {
 
 .tag-list li::before {
   content: "#";
-  color: var(--accent);
+  color: var(--muted);
 }
 
 .tag-list a {
@@ -88,38 +104,36 @@ section.link-list sub.timestamp {
 }
 
 .tag-list a:hover {
-  color: var(--accent);
-}
-
-.tag-list a:focus-visible {
-  outline-offset: 3px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
 }
 
 .section-label {
-  margin: 2.75rem 0 0.85rem;
-  color: var(--fg-secondary);
-  font-family: var(--label-font);
+  margin: 2.25rem 0 0.75rem;
+  color: var(--muted);
+  font-family: var(--font-body);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
+  line-height: 1.3;
   text-transform: uppercase;
 }
 
-main > h2:first-child + .section-label {
+.page-title + .section-label {
   margin-top: 0;
 }
 
 @media (max-width: 640px) {
-  section.link-list article {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "title"
-      "subtitle"
-      "meta"
-      "tags";
+  .index-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.65rem 0.75rem;
   }
 
-  section.link-list sub.timestamp {
+  .index-meta {
+    grid-column: 2;
+    padding-top: 0;
     text-align: left;
     white-space: normal;
   }

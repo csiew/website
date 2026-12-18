@@ -1,0 +1,26 @@
+---
+import { MENU_TABS, PAGE_META, type PageKey } from "../lib/pages";
+
+interface Props {
+  page: PageKey;
+}
+
+const { page } = Astro.props;
+const meta = PAGE_META[page];
+---
+
+<header class="menubar" style={`--page-colour:${meta.colour}`}>
+  <nav class="menubar-tabs" aria-label="Primary">
+    {MENU_TABS.map((tab) => (
+      <a
+        class="menubar-tab"
+        href={tab.href}
+        style={`--tab-colour:${tab.colour}`}
+        aria-current={meta.activeTab === tab.key ? "page" : undefined}
+      >
+        {tab.label}
+      </a>
+    ))}
+  </nav>
+  <div class="menubar-band" aria-hidden="true"></div>
+</header>

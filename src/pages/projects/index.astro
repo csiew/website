@@ -9,10 +9,11 @@ const projects = (await getCollection("projects"))
 ---
 
 <BaseLayout
+  page="projects"
   title={`Projects | ${SITE.name}`}
   description={`Projects by ${SITE.name}`}
   pathname="/projects"
 >
-  <h2>Projects</h2>
+  <h1 class="page-title">Projects.</h1>
   <ProjectList projects={projects} />
 </BaseLayout>

@@ -1,6 +1,5 @@
 ---
-import AboutContent from "../components/AboutContent.astro";
-import Outline from "../components/Outline.astro";
+import Home from "../components/Home.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { SITE, absoluteUrl } from "../lib/site";
 
@@ -36,13 +35,14 @@ const structuredData = [
 ---
 
 <BaseLayout
+  page="home"
   title={SITE.name}
   description={SITE.description}
   pathname="/"
   image="/profile.jpg"
   imageAlt={SITE.name}
   structuredData={structuredData}
+  flushMain
 >
-  <AboutContent />
-  <Outline />
+  <Home />
 </BaseLayout>

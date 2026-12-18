@@ -32,21 +32,22 @@ const posts = (await getCollection("posts"))
 ---
 
 <BaseLayout
+  page="tags"
   title={`#${label} | ${SITE.name}`}
   description={`Projects and writing tagged ${label} by ${SITE.name}`}
   pathname={`/tags/${tag}`}
 >
-  <h2>#{label}</h2>
+  <h1 class="page-title">#{label}</h1>
   {projects.length > 0 && (
     <>
-      <h3 class="section-label">Projects</h3>
-      <ProjectList projects={projects} />
+      <h2 class="section-label">Projects</h2>
+      <ProjectList projects={projects} headingLevel={3} />
     </>
   )}
   {posts.length > 0 && (
     <>
-      <h3 class="section-label">Writing</h3>
-      <PostList posts={posts} />
+      <h2 class="section-label">Writing</h2>
+      <PostList posts={posts} headingLevel={3} />
     </>
   )}
 </BaseLayout>

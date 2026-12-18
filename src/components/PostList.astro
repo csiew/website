@@ -2,24 +2,32 @@
 import type { CollectionEntry } from "astro:content";
 import { formatDate } from "../lib/site";
 import TagList from "./TagList.astro";
+import Glyph from "./Glyph.astro";
 
 type Post = CollectionEntry<"posts">;
 
 type Props = {
   posts: Post[];
+  headingLevel?: 2 | 3;
 };
 
-const { posts } = Astro.props;
+const { posts, headingLevel = 2 } = Astro.props;
 ---
 
-<section class="link-list">
+<ol class="index-list">
   {posts.map((post) => (
-    <article>
-      <h3><a href={`/posts/${post.data.slug}`}>{post.data.title}</a></h3>
-      <p class="subtitle">{post.data.subtitle}</p>
-      <sub class="timestamp">{formatDate(post.data.publishedAt)}</sub>
-      <TagList tags={post.data.tags} ariaLabel={`${post.data.title} tags`} limit={5} />
-    </article>
+    <li class="index-row">
+      <Glyph name="note" class="index-glyph" />
+      <div class="index-main">
+        {headingLevel === 3 ? (
+          <h3 class="index-title"><a href={`/posts/${post.data.slug}`}>{post.data.title}</a></h3>
+        ) : (
+          <h2 class="index-title"><a href={`/posts/${post.data.slug}`}>{post.data.title}</a></h2>
+        )}
+        <p class="index-subtitle">{post.data.subtitle}</p>
+        <TagList tags={post.data.tags} ariaLabel={`${post.data.title} tags`} limit={5} />
+      </div>
+      <span class="index-meta">{formatDate(post.data.publishedAt)}</span>
+    </li>
   ))}
-</section>
-
+</ol>

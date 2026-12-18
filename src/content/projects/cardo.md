@@ -2,6 +2,7 @@
 title: "Cardo"
 subtitle: "Experimental client-side frontend library"
 slug: "cardo"
+glyph: "brackets"
 tags: ["experimental","javascript","library"]
 stack: ["JavaScript","HTML"]
 status: "inactive"

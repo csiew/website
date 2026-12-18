@@ -1,14 +1,16 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import TagList from "./TagList.astro";
+import Glyph from "./Glyph.astro";
 
 type Project = CollectionEntry<"projects">;
 
 type Props = {
   projects: Project[];
+  headingLevel?: 2 | 3;
 };
 
-const { projects } = Astro.props;
+const { projects, headingLevel = 2 } = Astro.props;
 
 function durationLabel(project: Project) {
   const { start, end } = project.data.duration;
@@ -16,14 +18,20 @@ function durationLabel(project: Project) {
 }
 ---
 
-<section class="link-list">
+<ol class="index-list">
   {projects.map((project) => (
-    <article>
-      <h3><a href={`/projects/${project.data.slug}`}>{project.data.title}</a></h3>
-      <p class="subtitle">{project.data.subtitle}</p>
-      <sub class="timestamp">{durationLabel(project)}</sub>
-      <TagList tags={project.data.tags} ariaLabel={`${project.data.title} tags`} limit={5} />
-    </article>
+    <li class="index-row">
+      <Glyph name={project.data.glyph} class="index-glyph" />
+      <div class="index-main">
+        {headingLevel === 3 ? (
+          <h3 class="index-title"><a href={`/projects/${project.data.slug}`}>{project.data.title}</a></h3>
+        ) : (
+          <h2 class="index-title"><a href={`/projects/${project.data.slug}`}>{project.data.title}</a></h2>
+        )}
+        <p class="index-subtitle">{project.data.subtitle}</p>
+        <TagList tags={project.data.tags} ariaLabel={`${project.data.title} tags`} limit={5} />
+      </div>
+      <span class="index-meta">{durationLabel(project)}</span>
+    </li>
   ))}
-</section>
-
+</ol>

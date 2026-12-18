@@ -2,6 +2,7 @@
 title: "Tab Shelf"
 subtitle: "Manage your Chrome tabs from the side panel"
 slug: "tab-shelf"
+glyph: "browser-panel"
 tags: ["react","typescript","extension","chrome"]
 stack: ["TypeScript","React"]
 status: "active"

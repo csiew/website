@@ -2,6 +2,7 @@
 title: "Podzol"
 subtitle: "Podcasts in your terminal"
 slug: "podzol"
+glyph: "terminal"
 tags: ["podcasts","python","json"]
 stack: ["Python"]
 status: "active"

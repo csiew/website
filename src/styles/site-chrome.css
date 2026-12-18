@@ -1,0 +1,153 @@
+.menubar {
+  background: var(--paper);
+}
+
+.menubar-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(0.8rem, 1.4vw, 1.25rem);
+  width: min(100%, var(--content-width));
+  margin-inline: auto;
+  padding: 0.75rem calc(var(--gutter) + var(--tab-fillet)) 0 var(--gutter);
+  background: var(--paper);
+}
+
+.menubar-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: 2.75rem;
+  padding: 0.7rem clamp(1rem, 1.8vw, 1.5rem) 0.6rem;
+  background: var(--tab-colour);
+  color: #111;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 2.2vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-decoration: none;
+  border-radius: var(--tab-radius) var(--tab-radius) 0 0;
+  transition: filter var(--transition);
+}
+
+.menubar-tab:hover {
+  filter: brightness(0.96);
+  color: #111;
+}
+
+.menubar-tab:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.menubar-tab[aria-current="page"] {
+  z-index: 1;
+}
+
+.menubar-tab[aria-current="page"]::before,
+.menubar-tab[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: var(--tab-fillet);
+  height: var(--tab-fillet);
+  background-color: var(--tab-colour);
+  pointer-events: none;
+}
+
+.menubar-tab[aria-current="page"]::before {
+  right: 100%;
+  -webkit-mask-image: radial-gradient(
+    circle at 0 0,
+    transparent calc(var(--tab-fillet) - 0.5px),
+    #000 var(--tab-fillet)
+  );
+  mask-image: radial-gradient(
+    circle at 0 0,
+    transparent calc(var(--tab-fillet) - 0.5px),
+    #000 var(--tab-fillet)
+  );
+}
+
+.menubar-tab[aria-current="page"]::after {
+  left: 100%;
+  -webkit-mask-image: radial-gradient(
+    circle at 100% 0,
+    transparent calc(var(--tab-fillet) - 0.5px),
+    #000 var(--tab-fillet)
+  );
+  mask-image: radial-gradient(
+    circle at 100% 0,
+    transparent calc(var(--tab-fillet) - 0.5px),
+    #000 var(--tab-fillet)
+  );
+}
+
+.menubar-band {
+  height: var(--band-height);
+  background: var(--page-colour);
+}
+
+.site-footer {
+  width: min(100%, var(--content-width));
+  margin-inline: auto;
+  padding: 10px var(--gutter) 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  background: var(--paper);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.site-footer-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+
+.site-footer-contact::before {
+  content: "Contact";
+}
+
+.site-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+
+.site-footer a,
+.site-footer button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.site-footer .theme-cycle {
+  white-space: nowrap;
+  gap: 0.25em;
+}
+
+.site-footer a:hover,
+.site-footer button:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.site-footer a:focus-visible,
+.site-footer button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}

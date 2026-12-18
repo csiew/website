@@ -2,6 +2,7 @@
 title: "illume OS"
 subtitle: "Linux distribution targeted at older hardware"
 slug: "illume-os"
+glyph: "desktop"
 tags: ["linux","distribution","icewm","debian"]
 stack: ["Shell","HTML","JavaScript"]
 status: "inactive"
