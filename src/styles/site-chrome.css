@@ -5,7 +5,7 @@
 .menubar-tabs {
   display: flex;
   align-items: flex-end;
-  gap: clamp(0.8rem, 1.4vw, 1.25rem);
+  gap: clamp(0.7rem, 1.2vw, 1.05rem);
   width: min(100%, var(--content-width));
   margin-inline: auto;
   padding: 0.75rem calc(var(--gutter) + var(--tab-fillet)) 0 var(--gutter);
@@ -41,12 +41,24 @@
   outline-offset: 4px;
 }
 
-.menubar-tab[aria-current="page"] {
+.menubar-tab:nth-child(1) {
+  z-index: 3;
+}
+
+.menubar-tab:nth-child(2) {
+  z-index: 2;
+}
+
+.menubar-tab:nth-child(3) {
   z-index: 1;
 }
 
-.menubar-tab[aria-current="page"]::before,
-.menubar-tab[aria-current="page"]::after {
+.menubar-tab[aria-current="page"] {
+  z-index: 4;
+}
+
+.menubar-tab::before,
+.menubar-tab::after {
   content: "";
   position: absolute;
   bottom: 0;
@@ -56,7 +68,7 @@
   pointer-events: none;
 }
 
-.menubar-tab[aria-current="page"]::before {
+.menubar-tab::before {
   right: 100%;
   -webkit-mask-image: radial-gradient(
     circle at 0 0,
@@ -70,7 +82,7 @@
   );
 }
 
-.menubar-tab[aria-current="page"]::after {
+.menubar-tab::after {
   left: 100%;
   -webkit-mask-image: radial-gradient(
     circle at 100% 0,
