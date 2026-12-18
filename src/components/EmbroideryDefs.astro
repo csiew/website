@@ -1,0 +1,61 @@
+---
+import { embroideryIds, JOINTS, ROW } from "../lib/embroidery";
+
+interface Props {
+  prefix: string;
+  wobbleSeed?: number;
+  patternTransform?: string;
+  rope?: boolean;
+  fill?: boolean;
+}
+
+const { prefix, wobbleSeed = 1, patternTransform = "rotate(-25)", rope = false, fill = true } = Astro.props;
+const ids = embroideryIds(prefix);
+---
+{fill && (
+  <>
+    <linearGradient id={ids.strand} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2a16" stop-opacity="0.46"/>
+      <stop offset="0.2" stop-color="#3a2a16" stop-opacity="0.14"/>
+      <stop offset="0.38" stop-color="#fff7e4" stop-opacity="0.16"/>
+      <stop offset="0.5" stop-color="#fff7e4" stop-opacity="0.64"/>
+      <stop offset="0.62" stop-color="#fff7e4" stop-opacity="0.16"/>
+      <stop offset="0.8" stop-color="#3a2a16" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#3a2a16" stop-opacity="0.46"/>
+    </linearGradient>
+    {rope ? (
+      <pattern id={ids.satin} width="5.2" height="1" patternUnits="userSpaceOnUse" patternTransform={patternTransform}>
+        <rect width="5.2" height="1" fill={`url(#${ids.strand})`}/>
+      </pattern>
+    ) : (
+      <pattern id={ids.satin} width="5.2" height={ROW * 4} patternUnits="userSpaceOnUse" patternTransform={patternTransform}>
+        {[0, 1, 2, 3].map((row) => (
+          <>
+            <rect y={row * ROW} width="5.2" height={ROW} fill={`url(#${ids.strand})`}/>
+            {row === 1 && <rect y={row * ROW} width="5.2" height={ROW} fill="#fff4df" fill-opacity="0.035"/>}
+            {row === 2 && <rect y={row * ROW} width="5.2" height={ROW} fill="#3a2a16" fill-opacity="0.03"/>}
+            <rect x={JOINTS[row]} y={row * ROW} width="0.16" height={ROW} fill="#3a2a16" fill-opacity="0.07"/>
+          </>
+        ))}
+      </pattern>
+    )}
+    <linearGradient id={ids.form} x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8e8" stop-opacity="0.18"/>
+      <stop offset="0.45" stop-color="#fff8e8" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2a1a0a" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id={ids.edge} x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff6e2" stop-opacity="0.60"/>
+      <stop offset="0.4" stop-color="#fff6e2" stop-opacity="0.14"/>
+      <stop offset="0.55" stop-color="#2a1a0a" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#2a1a0a" stop-opacity="0.40"/>
+    </linearGradient>
+    <filter id={ids.wobble} x="-4%" y="-4%" width="108%" height="108%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed={wobbleSeed} result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="0.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </>
+)}
+<filter id={ids.blur} x="-15%" y="-15%" width="130%" height="130%">
+  <feGaussianBlur stdDeviation="0.32"/>
+</filter>

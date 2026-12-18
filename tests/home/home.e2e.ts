@@ -396,7 +396,7 @@ test("WEB-HOME-004: fits the poster without horizontal overflow from 320px to 19
   }
 });
 
-test("WEB-HOME-005: renders the stitched leather contact card with six accessible external links", async ({ page, browser }) => {
+test("WEB-HOME-005: renders the stitched leather contact card with six embroidered external links", async ({ page, browser }) => {
   const contactNames = ["LinkedIn", "GitHub", "Mastodon", "Bluesky", "Threads", "Instagram"];
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -417,6 +417,9 @@ test("WEB-HOME-005: renders the stitched leather contact card with six accessibl
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", /noreferrer/);
     await expect(link.locator(`.contact-icon[data-contact-icon="${name}"]`)).toHaveCount(1);
+    const label = link.locator("svg.home-contact-label");
+    await expect(label).toHaveCount(1);
+    await expect(label).toHaveAttribute("data-contact-label", name);
     await expect(link).toContainText(name);
     const grain = await link.evaluate((element) => getComputedStyle(element).getPropertyValue("--grain"));
     expect(grain).toContain("/leather-pore.webp");
@@ -426,28 +429,52 @@ test("WEB-HOME-005: renders the stitched leather contact card with six accessibl
   expect(cardGrain).toContain("/leather-pore.webp");
   await expect(page.locator('[data-contact-icon="Instagram"] [data-cord-wrap]')).toHaveCount(1);
 
-  const contrasts = await card.locator(".home-contact-links li").evaluateAll((items) =>
-    items.map((item) => {
-      const link = item.querySelector("a");
-      const label = item.querySelector(".home-contact-label");
-      if (!(link instanceof HTMLElement) || !(label instanceof HTMLElement)) return 0;
-      const parse = (value: string) =>
-        (value.match(/\d+(?:\.\d+)?/g) ?? []).slice(0, 3).map(Number);
-      const luminance = (rgb: number[]) => {
-        const linear = rgb.map((channel) => {
-          const value = channel / 255;
-          return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  const labels = await card.locator(".home-contact-label").evaluateAll((elements) =>
+    elements.map((element) => {
+      const svg = element as SVGSVGElement;
+      const texts = [...svg.querySelectorAll("text")];
+      const visibleTexts = texts.filter((node) => !node.closest("clipPath"));
+      const base = visibleTexts.find((node) => getComputedStyle(node).fill === "rgb(233, 220, 192)");
+      const pattern = svg.querySelector("pattern");
+      const rect = svg.getBoundingClientRect();
+      return {
+        name: svg.getAttribute("data-contact-label") ?? "",
+        viewBox: svg.getAttribute("viewBox") ?? "",
+        text: base?.textContent ?? "",
+        fill: base ? getComputedStyle(base).fill : "",
+        font: base ? getComputedStyle(base).fontFamily : "",
+        weight: base ? getComputedStyle(base).fontWeight : "",
+        patternTransform: pattern?.getAttribute("patternTransform") ?? "",
+        patternWidth: pattern?.getAttribute("width") ?? "",
+        patternHeight: pattern?.getAttribute("height") ?? "",
+        patternUnits: pattern?.getAttribute("patternUnits") ?? "",
+        satin: visibleTexts.some((node) => (node.getAttribute("fill") ?? "").includes("embroidery-satin-")),
+        form: visibleTexts.some((node) => (node.getAttribute("fill") ?? "").includes("embroidery-form-")),
+        edge: visibleTexts.some((node) => (node.getAttribute("stroke") ?? "").includes("embroidery-edge-")),
+        clipped: [...svg.querySelectorAll("g")].some((group) => (group.getAttribute("clip-path") ?? "").includes("embroidery-clip-")),
+        width: rect.width,
+        height: rect.height
       };
-      const background = luminance(parse(getComputedStyle(link).backgroundColor));
-      const foreground = luminance(parse(getComputedStyle(label).color));
-      return (Math.max(background, foreground) + 0.05) / (Math.min(background, foreground) + 0.05);
     })
   );
-  expect(contrasts).toHaveLength(6);
-  for (const ratio of contrasts) {
-    expect(ratio, "contact label contrast ratio").toBeGreaterThanOrEqual(4.5);
+  expect(labels).toHaveLength(6);
+  expect(labels.map((label) => label.name)).toEqual(contactNames);
+  for (const label of labels) {
+    expect(label.text, `${label.name} label text`).toBe(label.name);
+    expect(label.fill, `${label.name} thread colour`).toBe("rgb(233, 220, 192)");
+    expect(label.font, `${label.name} display font`).toContain("Inter Tight");
+    expect(label.weight, `${label.name} display weight`).toBe("800");
+    expect(label.viewBox, `${label.name} label box`).toBe("0 0 42 9.2");
+    expect(label.patternTransform, `${label.name} satin angle`).toBe("rotate(-25)");
+    expect(label.patternWidth, `${label.name} satin width`).toBe("5.2");
+    expect(label.patternHeight, `${label.name} satin height`).toBe("3.52");
+    expect(label.patternUnits, `${label.name} satin units`).toBe("userSpaceOnUse");
+    expect(label.satin, `${label.name} satin texture`).toBe(true);
+    expect(label.form, `${label.name} form shading`).toBe(true);
+    expect(label.edge, `${label.name} edge shading`).toBe(true);
+    expect(label.clipped, `${label.name} clipped embroidery`).toBe(true);
+    expect(label.width, `${label.name} rendered width`).toBeGreaterThan(80);
+    expect(label.height, `${label.name} rendered height`).toBeGreaterThan(18);
   }
 
   await page.goto("/projects");
@@ -459,8 +486,10 @@ test("WEB-HOME-005: renders the stitched leather contact card with six accessibl
     await plain.goto("/");
     await expect(plain.locator("#contact.home-contact-card")).toBeVisible();
     await expect(plain.locator("#contact.home-contact-card a")).toHaveCount(6);
+    await expect(plain.locator(".home-contact-label")).toHaveCount(6);
     for (const name of contactNames) {
       await expect(plain.locator("#contact").getByRole("link", { name: `${name} (external link)` })).toHaveCount(1);
+      await expect(plain.locator(`.home-contact-label[data-contact-label="${name}"]`)).toHaveCount(1);
     }
   } finally {
     await context.close();

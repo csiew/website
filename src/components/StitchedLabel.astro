@@ -1,0 +1,32 @@
+---
+import EmbroideryDefs from "./EmbroideryDefs.astro";
+import { embroideryIds, embroiderySeed, THREAD } from "../lib/embroidery";
+
+interface Props {
+  text: string;
+  class?: string;
+}
+
+const { text, class: className } = Astro.props;
+const prefix = `label-${text.toLowerCase()}`;
+const ids = embroideryIds(prefix);
+const wobbleSeed = embroiderySeed(text);
+const x = 21;
+const y = 7.05;
+const fontSize = 7.4;
+---
+<svg class:list={["home-contact-label", className]} data-contact-label={text} viewBox="0 0 42 9.2" aria-hidden="true" focusable="false">
+  <defs>
+    <EmbroideryDefs prefix={prefix} wobbleSeed={wobbleSeed}/>
+    <clipPath id={ids.clip}>
+      <text x={x} y={y} text-anchor="middle" font-size={fontSize}>{text}</text>
+    </clipPath>
+  </defs>
+  <text x={x + 0.12} y={y + 0.55} text-anchor="middle" font-size={fontSize} fill="#241608" fill-opacity="0.30" filter={`url(#${ids.blur})`}>{text}</text>
+  <text x={x} y={y} text-anchor="middle" font-size={fontSize} fill={THREAD}>{text}</text>
+  <g clip-path={`url(#${ids.clip})`}>
+    <text x={x} y={y} text-anchor="middle" font-size={fontSize} fill={`url(#${ids.satin})`} filter={`url(#${ids.wobble})`}>{text}</text>
+    <text x={x} y={y} text-anchor="middle" font-size={fontSize} fill={`url(#${ids.form})`}>{text}</text>
+    <text x={x} y={y} text-anchor="middle" font-size={fontSize} fill="none" stroke={`url(#${ids.edge})`} stroke-width="1.4">{text}</text>
+  </g>
+</svg>

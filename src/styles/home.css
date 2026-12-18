@@ -122,12 +122,12 @@
   padding: 0;
 }
 
-.home-contact-links li:nth-child(1) { --patch: #356594; --rim: #1f4a75; --label: #ffffff; }
-.home-contact-links li:nth-child(2) { --patch: #9c9c9c; --rim: #6e6e6e; --label: #000000; }
-.home-contact-links li:nth-child(3) { --patch: #6d3fb0; --rim: #5b2f9b; --label: #ffffff; }
-.home-contact-links li:nth-child(4) { --patch: #8fc3ee; --rim: #3a7fad; --label: #000000; }
-.home-contact-links li:nth-child(5) { --patch: #8a9a63; --rim: #5e6a40; --label: #000000; }
-.home-contact-links li:nth-child(6) { --patch: #dd7f96; --rim: #b84a62; --label: #000000; }
+.home-contact-links li:nth-child(1) { --patch: #356594; --rim: #1f4a75; }
+.home-contact-links li:nth-child(2) { --patch: #9c9c9c; --rim: #6e6e6e; }
+.home-contact-links li:nth-child(3) { --patch: #6d3fb0; --rim: #5b2f9b; }
+.home-contact-links li:nth-child(4) { --patch: #8fc3ee; --rim: #3a7fad; }
+.home-contact-links li:nth-child(5) { --patch: #8a9a63; --rim: #5e6a40; }
+.home-contact-links li:nth-child(6) { --patch: #dd7f96; --rim: #b84a62; }
 
 .home-contact-links a {
   position: relative;
@@ -273,11 +273,16 @@
 .home-contact-label {
   position: relative;
   z-index: 3;
-  color: var(--label, #000000);
+  display: block;
+  width: 5.95rem;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.home-contact-label text {
   font-family: var(--font-display);
-  font-size: 1.05rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  line-height: 1.15;
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--label, #000000) 25%, transparent);
 }

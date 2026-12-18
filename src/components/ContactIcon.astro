@@ -1,5 +1,7 @@
 ---
+import EmbroideryDefs from "./EmbroideryDefs.astro";
 import { CONTACT_ICONS, type ContactIconName } from "../lib/contact-icons";
+import { embroideryIds, embroiderySeed, embroideryShift, THREAD } from "../lib/embroidery";
 
 interface Props {
   name: ContactIconName;
@@ -9,36 +11,24 @@ interface Props {
 const { name, class: className } = Astro.props;
 const icon = CONTACT_ICONS[name];
 const slug = name.toLowerCase();
+const prefix = `icon-${slug}`;
+const ids = embroideryIds(prefix);
 const isCord = icon.kind === "cord";
 const d = "d" in icon ? icon.d : "";
 const cordPaths = "cord" in icon ? [...icon.cord] : [];
 const dotPath = "dot" in icon ? icon.dot : undefined;
 const cordW = 3.8;
-const thread = "#e9dcc0";
 const isThreads = name === "Threads";
 
-const satinId = `icon-satin-${slug}`;
-const strandId = `icon-strand-${slug}`;
-const formId = `icon-form-${slug}`;
-const edgeId = `icon-edge-${slug}`;
-const dotShadeId = `icon-dot-${slug}`;
-const blurId = `icon-blur-${slug}`;
-const clipId = `icon-clip-${slug}`;
 const maskId = `icon-mask-${slug}`;
-const wobbleId = `icon-wobble-${slug}`;
-const wobbleSeed = ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 29) + 1;
-
-const shift = ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 13) - 6;
+const dotShadeId = `icon-dot-${slug}`;
+const wobbleSeed = embroiderySeed(name);
+const shift = embroideryShift(name);
 const patternTransform = `rotate(-25) translate(${(shift * 0.37).toFixed(2)} ${(shift * 0.29).toFixed(2)})`;
 const ropeTransform = "rotate(35)";
-const joints = [0.35, 2.9, 1.5, 4.1];
-const row = 0.88;
 ---
 <svg class:list={["contact-icon", className]} data-contact-icon={name} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
   <defs>
-    <filter id={blurId} x="-15%" y="-15%" width="130%" height="130%">
-      <feGaussianBlur stdDeviation="0.32"/>
-    </filter>
     {isCord ? (
       <>
         <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
@@ -54,62 +44,27 @@ const row = 0.88;
         </linearGradient>
       </>
     ) : (
-      <>
-        <linearGradient id={strandId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#3a2a16" stop-opacity="0.46"/>
-          <stop offset="0.2" stop-color="#3a2a16" stop-opacity="0.14"/>
-          <stop offset="0.38" stop-color="#fff7e4" stop-opacity="0.16"/>
-          <stop offset="0.5" stop-color="#fff7e4" stop-opacity="0.64"/>
-          <stop offset="0.62" stop-color="#fff7e4" stop-opacity="0.16"/>
-          <stop offset="0.8" stop-color="#3a2a16" stop-opacity="0.14"/>
-          <stop offset="1" stop-color="#3a2a16" stop-opacity="0.46"/>
-        </linearGradient>
-        {isThreads ? (
-          <pattern id={satinId} width="5.2" height="1" patternUnits="userSpaceOnUse" patternTransform={ropeTransform}>
-            <rect width="5.2" height="1" fill={`url(#${strandId})`}/>
-          </pattern>
-        ) : (
-          <pattern id={satinId} width="5.2" height={row * 4} patternUnits="userSpaceOnUse" patternTransform={patternTransform}>
-            {[0, 1, 2, 3].map((i) => (
-              <>
-                <rect y={i * row} width="5.2" height={row} fill={`url(#${strandId})`}/>
-                {i === 1 && <rect y={i * row} width="5.2" height={row} fill="#fff4df" fill-opacity="0.035"/>}
-                {i === 2 && <rect y={i * row} width="5.2" height={row} fill="#3a2a16" fill-opacity="0.03"/>}
-                <rect x={joints[i]} y={i * row} width="0.16" height={row} fill="#3a2a16" fill-opacity="0.07"/>
-              </>
-            ))}
-          </pattern>
-        )}
-        <linearGradient id={formId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#fff8e8" stop-opacity="0.18"/>
-          <stop offset="0.45" stop-color="#fff8e8" stop-opacity="0"/>
-          <stop offset="1" stop-color="#2a1a0a" stop-opacity="0.16"/>
-        </linearGradient>
-        <linearGradient id={edgeId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#fff6e2" stop-opacity="0.60"/>
-          <stop offset="0.4" stop-color="#fff6e2" stop-opacity="0.14"/>
-          <stop offset="0.55" stop-color="#2a1a0a" stop-opacity="0.08"/>
-          <stop offset="1" stop-color="#2a1a0a" stop-opacity="0.40"/>
-        </linearGradient>
-        <filter id={wobbleId} x="-4%" y="-4%" width="108%" height="108%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed={wobbleSeed} result="n"/>
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="0.3" xChannelSelector="R" yChannelSelector="G"/>
-        </filter>
-        <clipPath id={clipId}>
-          <path d={d}/>
-        </clipPath>
-      </>
+      <clipPath id={ids.clip}>
+        <path d={d}/>
+      </clipPath>
     )}
+    <EmbroideryDefs
+      prefix={prefix}
+      wobbleSeed={wobbleSeed}
+      patternTransform={isThreads ? ropeTransform : patternTransform}
+      rope={isThreads}
+      fill={!isCord}
+    />
   </defs>
   {isCord ? (
     <>
       {cordPaths.map((d) => (
-        <path d={d} fill="none" stroke="#241608" stroke-opacity="0.30" stroke-width={cordW} stroke-linecap="round" stroke-linejoin="round" transform="translate(0.1 0.55)" filter={`url(#${blurId})`}/>
+        <path d={d} fill="none" stroke="#241608" stroke-opacity="0.30" stroke-width={cordW} stroke-linecap="round" stroke-linejoin="round" transform="translate(0.1 0.55)" filter={`url(#${ids.blur})`}/>
       ))}
-      {dotPath && <path d={dotPath} fill="#241608" fill-opacity="0.30" transform="translate(0.1 0.55)" filter={`url(#${blurId})`}/>}
+      {dotPath && <path d={dotPath} fill="#241608" fill-opacity="0.30" transform="translate(0.1 0.55)" filter={`url(#${ids.blur})`}/>}
       <g mask={`url(#${maskId})`}>
         {cordPaths.map((d) => (
-          <path d={d} data-cord-path fill="none" stroke={thread} stroke-width={cordW} stroke-linecap="round" stroke-linejoin="round"/>
+          <path d={d} data-cord-path fill="none" stroke={THREAD} stroke-width={cordW} stroke-linecap="round" stroke-linejoin="round"/>
         ))}
         {cordPaths.map((d) => (
           <path d={d} fill="none" stroke="#3a2a16" stroke-opacity="0.26" stroke-width={cordW * 0.45} stroke-linecap="round" stroke-linejoin="round" transform="translate(0.42 0.52)"/>
@@ -122,19 +77,19 @@ const row = 0.88;
           <path class="cord-wrap-light" d=""/>
         </g>
       </g>
-      {dotPath && <path d={dotPath} fill={thread}/>}
+      {dotPath && <path d={dotPath} fill={THREAD}/>}
       {dotPath && <path d={dotPath} fill={`url(#${dotShadeId})`}/>}
     </>
   ) : (
     <>
-      <path d={d} fill="#241608" fill-opacity="0.30" transform="translate(0.12 0.55)" filter={`url(#${blurId})`}/>
-      <path d={d} fill={thread}/>
-      <g clip-path={`url(#${clipId})`}>
-        <g filter={`url(#${wobbleId})`}>
-          <path d={d} fill={`url(#${satinId})`}/>
+      <path d={d} fill="#241608" fill-opacity="0.30" transform="translate(0.12 0.55)" filter={`url(#${ids.blur})`}/>
+      <path d={d} fill={THREAD}/>
+      <g clip-path={`url(#${ids.clip})`}>
+        <g filter={`url(#${ids.wobble})`}>
+          <path d={d} fill={`url(#${ids.satin})`}/>
         </g>
-        <path d={d} fill={`url(#${formId})`}/>
-        <path d={d} fill="none" stroke={`url(#${edgeId})`} stroke-width="1.4"/>
+        <path d={d} fill={`url(#${ids.form})`}/>
+        <path d={d} fill="none" stroke={`url(#${ids.edge})`} stroke-width="1.4"/>
       </g>
     </>
   )}

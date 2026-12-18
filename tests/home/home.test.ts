@@ -241,15 +241,20 @@ describe("home page requirements", () => {
     }
   });
 
-  it("WEB-HOME-005: renders the stitched leather contact card with six accessible external links", () => {
+  it("WEB-HOME-005: renders the stitched leather contact card with six embroidered external links", () => {
     const home = read("src/components/Home.astro");
     const homeCss = read("src/styles/home.css");
     const icons = read("src/lib/contact-icons.ts");
+    const icon = read("src/components/ContactIcon.astro");
+    const label = read("src/components/StitchedLabel.astro");
+    const embroidery = read("src/lib/embroidery.ts");
+    const embroideryDefs = read("src/components/EmbroideryDefs.astro");
     const leather = read("src/lib/leather.ts");
     const contactNames = ["LinkedIn", "GitHub", "Mastodon", "Bluesky", "Threads", "Instagram"];
 
     expect(home).toMatch(/import\s*\{\s*CONTACT_LINKS\s*\}\s*from\s*["']\.\.\/lib\/contact["']/);
     expect(home).toContain("import ContactIcon from \"./ContactIcon.astro\"");
+    expect(home).toContain("import StitchedLabel from \"./StitchedLabel.astro\"");
     expect(home).toContain("import StitchBorder from \"./StitchBorder.astro\"");
     expect(home).toContain("import { leatherVars } from \"../lib/leather\"");
 
@@ -264,6 +269,7 @@ describe("home page requirements", () => {
       "<StitchBorder inset={8} seed={1} />",
       "<StitchBorder inset={8} seed={seed} />",
       "<ContactIcon name={link.title} class=\"home-contact-icon\" />",
+      "<StitchedLabel text={link.title} />",
       "leatherVars(seed)"
     ]) {
       expect(home, `Home.astro contains ${snippet}`).toContain(snippet);
@@ -274,6 +280,24 @@ describe("home page requirements", () => {
     }
     expect(icons.match(/kind:\s*"cord",\s*cord:/g)?.length, "one cord icon").toBe(1);
     expect(icons).not.toContain("colour:");
+
+    expect(embroidery, "shared embroidery thread colour").toContain('THREAD = "#e9dcc0"');
+    expect(embroidery, "shared satin row density").toContain("ROW = 0.88");
+    expect(embroideryDefs, "shared satin stitch definitions").toContain("embroideryIds");
+    expect(embroideryDefs, "satin pattern shares one transform").toContain("patternTransform={patternTransform}");
+    expect(icon, "icons use shared embroidery definitions").toContain("EmbroideryDefs");
+    expect(icon, "icons use shared embroidery ids").toContain("embroideryIds");
+    expect(label, "labels use shared embroidery definitions").toContain("EmbroideryDefs");
+    expect(label, "labels use shared embroidery ids").toContain("embroideryIds");
+    expect(label, "labels fill with the shared thread colour").toContain("fill={THREAD}");
+    expect(label, "labels apply the satin stitch pattern").toContain("fill={`url(#${ids.satin})`}");
+    expect(label, "labels apply the stitching form shading").toContain("fill={`url(#${ids.form})`}");
+    expect(label, "labels apply the stitched edge shading").toContain("stroke={`url(#${ids.edge})`}");
+    expect(label, "labels apply the stitched shadow blur").toContain("filter={`url(#${ids.blur})`}");
+    expect(label, "labels clip the stitch texture to the text").toContain("<clipPath id={ids.clip}>");
+    expect(label, "label text is decorative").toContain('aria-hidden="true"');
+    expect(label, "label text has focusable false").toContain('focusable="false"');
+    expect(label, "labels expose their text as data").toContain("data-contact-label={text}");
 
     expect(leather).toContain("createRng");
     expect(leather).toContain('--grain:url(\\"/leather-pore.webp\\")');
@@ -289,28 +313,8 @@ describe("home page requirements", () => {
     expect(homeCss).not.toContain("512px 512px");
     expect(homeCss).toMatch(/\.home-contact-card-title\s*\{[^}]*z-index:\s*3/s);
     expect(homeCss).toMatch(/\.home-contact-label\s*\{[^}]*z-index:\s*3/s);
-
-    const luminance = (hex: string) => {
-      const value = hex.replace("#", "");
-      const channels = [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16) / 255);
-      const linear = channels.map((channel) =>
-        channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-      );
-      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-    };
-    const contrast = (foreground: string, background: string) => {
-      const first = luminance(foreground);
-      const second = luminance(background);
-      return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
-    };
-    const pairs = [...homeCss.matchAll(/nth-child\((\d+)\)\s*\{([^}]*)\}/g)].map((match) => {
-      const patch = match[2].match(/--patch:\s*(#[0-9a-fA-F]{6})/)?.[1] ?? "";
-      const label = match[2].match(/--label:\s*(#[0-9a-fA-F]{6})/)?.[1] ?? "";
-      return { index: Number(match[1]), patch, label };
-    });
-    expect(pairs.map((pair) => pair.index), "six patch contrast pairs").toEqual([1, 2, 3, 4, 5, 6]);
-    for (const pair of pairs) {
-      expect(contrast(pair.label, pair.patch), `contact tile ${pair.index} label contrast`).toBeGreaterThanOrEqual(4.5);
-    }
+    expect(homeCss).toMatch(/\.home-contact-label\s*\{[^}]*width:\s*5\.95rem/s);
+    expect(homeCss, "labels are not flat collection text").not.toContain("--label");
+    expect(homeCss, "label colour does not vary per tile").not.toMatch(/\.home-contact-label\s*\{[^}]*\bcolor:/s);
   });
 });

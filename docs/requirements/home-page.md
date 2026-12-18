@@ -1,9 +1,9 @@
 # Home page
 
 Purpose: Present the homepage as the three-stanza prose introduction with word-adjacent glyphs, a stitched leather contact card and restrained type scale.
-Covers: Homepage copy, `Home` component structure, hidden page heading, six word-adjacent pictogram glyphs, the stitched leather contact card with six external links and accessible labels, static rendering without shuffle, no-JavaScript behaviour and restrained responsive poster fit.
+Covers: Homepage copy, `Home` component structure, hidden page heading, six word-adjacent pictogram glyphs, the stitched leather contact card with six embroidered external links and accessible labels, static rendering without shuffle, no-JavaScript behaviour and restrained responsive poster fit.
 Does not cover: Global menubar, page band, footer legal/theme controls, shared glyph definitions and routes/metadata (site-frame); project, post and tag pages (content-pages).
-Code: src/pages/index.astro, src/components/Home.astro, src/components/Glyph.astro, src/components/ContactIcon.astro, src/components/StitchBorder.astro, src/lib/glyphs.ts, src/lib/contact.ts, src/lib/contact-icons.ts, src/lib/leather.ts, src/lib/rng.ts, src/scripts/home-contact.ts, src/styles/home.css, public/leather-pore.webp
+Code: src/pages/index.astro, src/components/Home.astro, src/components/Glyph.astro, src/components/ContactIcon.astro, src/components/StitchedLabel.astro, src/components/EmbroideryDefs.astro, src/components/StitchBorder.astro, src/lib/glyphs.ts, src/lib/contact.ts, src/lib/contact-icons.ts, src/lib/embroidery.ts, src/lib/leather.ts, src/lib/rng.ts, src/scripts/home-contact.ts, src/styles/home.css, public/leather-pore.webp
 Depends on: site-frame
 
 ## Requirements
@@ -42,8 +42,8 @@ Depends on: site-frame
 
 ### WEB-HOME-005 — Homepage contact card
 - Type: must do · Status: implemented · Priority: P0
-- Statement: `Home.astro` ends the poster with `section#contact.home-contact-card` labelled by an `h2#home-contact-title` reading `Contact`, rendering all six `CONTACT_LINKS` as external anchors with `target="_blank"`, `rel="noreferrer"` and `aria-label="<title> (external link)"`, each with its matching `ContactIcon` and `StitchBorder` plus `leatherVars` custom properties; the card and tiles share one compact `/leather-pore.webp` grain texture, every label keeps at least 4.5:1 contrast against its patch colour, and JS-disabled users still see all six links. `SiteFooter` does not duplicate these links.
-- Why: Contact links belong with the homepage introduction as a tactile stitched leather card without bloating the asset payload or failing contrast requirements.
-- Code: src/components/Home.astro, src/components/ContactIcon.astro, src/components/StitchBorder.astro, src/lib/contact.ts, src/lib/contact-icons.ts, src/lib/leather.ts, src/scripts/home-contact.ts, src/styles/home.css, public/leather-pore.webp
+- Statement: `Home.astro` ends the poster with `section#contact.home-contact-card` labelled by an `h2#home-contact-title` reading `Contact`, rendering all six `CONTACT_LINKS` as external anchors with `target="_blank"`, `rel="noreferrer"` and `aria-label="<title> (external link)"`, each with its matching `ContactIcon`, a `StitchedLabel` SVG whose text shares the same `#e9dcc0` thread, diagonal satin stitch pattern, shading, edge bevel and shadow as the embroidered logos, and a `StitchBorder` plus `leatherVars` custom properties; the card and tiles share one compact `/leather-pore.webp` grain texture, and JS-disabled users still see all six links. `SiteFooter` does not duplicate these links.
+- Why: Contact links belong with the homepage introduction as a tactile stitched leather card with consistent embroidered labels across every tile, without bloating the asset payload.
+- Code: src/components/Home.astro, src/components/ContactIcon.astro, src/components/StitchedLabel.astro, src/components/EmbroideryDefs.astro, src/components/StitchBorder.astro, src/lib/contact.ts, src/lib/contact-icons.ts, src/lib/embroidery.ts, src/lib/leather.ts, src/scripts/home-contact.ts, src/styles/home.css, public/leather-pore.webp
 - Tests: tests/home/home.test.ts, tests/home/home.e2e.ts
 - Links: related to WEB-FRAME-003, WEB-HOME-001

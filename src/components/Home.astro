@@ -1,6 +1,7 @@
 ---
 import ContactIcon from "./ContactIcon.astro";
 import StitchBorder from "./StitchBorder.astro";
+import StitchedLabel from "./StitchedLabel.astro";
 import { CONTACT_LINKS } from "../lib/contact";
 import { leatherVars } from "../lib/leather";
 import Glyph from "./Glyph.astro";
@@ -36,7 +37,7 @@ const cardLeather = leatherVars(1, { card: true });
             >
               <StitchBorder inset={8} seed={seed} />
               <ContactIcon name={link.title} class="home-contact-icon" />
-              <span class="home-contact-label">{link.title}</span>
+              <StitchedLabel text={link.title} />
             </a>
           </li>
         );

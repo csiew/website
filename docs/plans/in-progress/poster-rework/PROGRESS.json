@@ -103,6 +103,11 @@
       "date": "2026-12-18",
       "phase": 7,
       "note": "PR-readiness follow-up: aligned requirements and tests with the stitched felt menubar and leather contact card, added no-JS menubar fallback and accessible contact-label contrast, extracted decorative scripts to a bundled module, compressed textures and removed obsolete pore PNGs, removed showdown and updated all packages with flat ESLint config; audit clean, tests green and review clean"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": 7,
+      "note": "Contact card follow-up: rendered all six link labels as embroidered satin text sharing the logo thread, stitch pattern, shading, edge bevel and shadow; tests green"
     }
   ]
 }
