@@ -1,16 +1,10 @@
 ---
-import { CONTACT_LINKS } from "../lib/contact";
 import { SITE } from "../lib/site";
 
 const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
-  <section id="contact" class="site-footer-contact" aria-label="Contact">
-    {CONTACT_LINKS.map((link) => (
-      <a href={link.url} target="_blank" rel="noreferrer" aria-label={`${link.title} (external link)`}>{link.title}</a>
-    ))}
-  </section>
   <div class="site-footer-legal">
     <span>© {year} {SITE.name}</span>
     <a href="/rss.xml">RSS</a>

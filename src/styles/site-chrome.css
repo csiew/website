@@ -103,17 +103,6 @@
   line-height: 1.35;
 }
 
-.site-footer-contact {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 14px;
-}
-
-.site-footer-contact::before {
-  content: "Contact";
-}
-
 .site-footer-legal {
   display: flex;
   flex-wrap: wrap;

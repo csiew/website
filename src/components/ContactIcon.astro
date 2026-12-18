@@ -1,0 +1,8 @@
+---
+import { CONTACT_ICONS, type ContactIconName } from "../lib/contact-icons";
+interface Props { name: ContactIconName; class?: string; }
+const { name, class: className } = Astro.props;
+---
+<svg class:list={["contact-icon", className]} data-contact-icon={name} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <Fragment set:html={CONTACT_ICONS[name]} />
+</svg>

@@ -1,4 +1,6 @@
 ---
+import ContactIcon from "./ContactIcon.astro";
+import { CONTACT_LINKS } from "../lib/contact";
 import Glyph from "./Glyph.astro";
 ---
 
@@ -12,5 +14,13 @@ import Glyph from "./Glyph.astro";
   </section>
   <section class="home-stanza">
     <p>I grew up in sunny <span class="home-key"><Glyph name="penang-island" class="home-glyph" />Penang</span>, Malaysia, and now call Melbourne home. This site is where I <span class="home-key"><Glyph name="archive" class="home-glyph" />collect</span> what I've built and what I've learned along the way.</p>
+  </section>
+  <section id="contact" class="home-contact-card contact-card" aria-labelledby="home-contact-title">
+    <p id="home-contact-title" class="home-contact-card-title">Contact</p>
+    <ul class="home-contact-links contact-links">
+      {CONTACT_LINKS.map((link) => (
+        <li><a href={link.url} target="_blank" rel="noreferrer" aria-label={`${link.title} (external link)`}><ContactIcon name={link.title} class="home-contact-icon" /><span class="home-contact-label">{link.title}</span></a></li>
+      ))}
+    </ul>
   </section>
 </article>
