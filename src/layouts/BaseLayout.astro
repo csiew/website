@@ -3,12 +3,10 @@ import NavBar from "../components/NavBar.astro";
 import { SITE, absoluteAssetUrl, absoluteUrl } from "../lib/site";
 import "../styles/main.css";
 import "../styles/navbar.css";
-import "../styles/link-list.css";
-import "../styles/home.css";
-import "../styles/about.css";
-import "../styles/post.css";
-import "../styles/project.css";
-import "../styles/not-found.css";
+import "../styles/desk.css";
+import "../styles/paper.css";
+
+type SheetSection = "home" | "posts" | "projects" | null;
 
 type Props = {
   title: string;
@@ -21,6 +19,8 @@ type Props = {
   keywords?: string;
   noindex?: boolean;
   structuredData?: Record<string, unknown> | Record<string, unknown>[];
+  sheetLabel?: string;
+  sheetSection?: SheetSection;
 };
 
 const {
@@ -33,15 +33,40 @@ const {
   publishedAt,
   keywords,
   noindex = false,
-  structuredData
+  structuredData,
+  sheetLabel,
+  sheetSection
 } = Astro.props;
 
 const canonical = absoluteUrl(pathname);
 const imageUrl = absoluteAssetUrl(image);
 const pageTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.name}`;
+const suffix = ` | ${SITE.name}`;
+const bareTitle = pageTitle.endsWith(suffix) ? pageTitle.slice(0, -suffix.length) : pageTitle;
 const jsonLd = structuredData
   ? Array.isArray(structuredData) ? structuredData : [structuredData]
   : [];
+
+function inferredSheetLabel() {
+  if (pathname === "/" || pathname === "") return "home";
+  if (pathname === "/posts") return "posts";
+  if (pathname === "/projects") return "projects";
+  if (pathname.startsWith("/tags/")) return `#${decodeURIComponent(pathname.slice("/tags/".length))}`;
+  if (pathname === "/404") return "404";
+  if (pathname.startsWith("/posts/") || pathname.startsWith("/projects/")) return bareTitle;
+  return bareTitle.toLowerCase();
+}
+
+function inferredSheetSection(): SheetSection {
+  if (pathname === "/" || pathname === "") return "home";
+  if (pathname === "/posts" || pathname.startsWith("/posts/")) return "posts";
+  if (pathname === "/projects" || pathname.startsWith("/projects/")) return "projects";
+  return null;
+}
+
+const resolvedSheetLabel = sheetLabel ?? inferredSheetLabel();
+const resolvedSheetSection = sheetSection !== undefined ? sheetSection : inferredSheetSection();
+
 ---
 
 <!DOCTYPE html>
@@ -54,6 +79,8 @@ const jsonLd = structuredData
         const modes = new Set(["light", "dark", "auto"]);
         const root = document.documentElement;
         const colorSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+        root.classList.add("js");
 
         function resolveTheme(preference) {
           if (preference === "dark" || (preference === "auto" && colorSchemeQuery.matches)) {
@@ -137,12 +164,50 @@ const jsonLd = structuredData
   <body>
     <div id="root">
       <NavBar />
-      <main>
-        <slot />
+      <main id="main">
+        <section class="desk" data-desk data-mode="home" aria-label="Clarence Siew's desk">
+          <canvas class="desk-canvas" data-desk-canvas aria-hidden="true">
+            A top-down view of a writing desk with pages for About, Posts and Projects.
+          </canvas>
+          <div class="desk-hotspots" data-desk-hotspots></div>
+          <div class="desk-sheet-layer" data-desk-sheet-layer></div>
+          <nav class="desk-tabs" data-desk-tabs aria-label="Pages on the desk" hidden></nav>
+          <aside class="desk-index" data-desk-index aria-label="Site index card" hidden>
+            <span class="desk-index-tape" aria-hidden="true"></span>
+            <p class="desk-index-title" aria-hidden="true">index</p>
+            <div class="desk-index-body" data-desk-index-body></div>
+          </aside>
+          <div class="desk-hint" data-desk-hint aria-live="polite">
+            <span class="desk-hint-home">Click a page at the edge or its sticky note to bring it over</span>
+            <span class="desk-hint-page">Click the desk outside the page, or fold its corner, to put it back</span>
+          </div>
+          <div class="desk-loading" data-desk-loading role="status">
+            <span>Arranging the desk…</span>
+          </div>
+        </section>
+        <div
+          id="page-source"
+          class="page-source"
+          data-page-source
+          data-route={pathname}
+          data-sheet-label={resolvedSheetLabel}
+          data-sheet-section={resolvedSheetSection ?? ""}
+        >
+          <slot />
+        </div>
       </main>
-      <footer>
-        &copy; {new Date().getFullYear()} {SITE.name}
+      <footer class="site-footer">
+        <span>&copy; {new Date().getFullYear()} {SITE.name}</span>
+        <span class="site-footer-sep" aria-hidden="true">·</span>
+        <span>Paper, ink &amp; WebGL</span>
+        <span class="site-footer-sep" aria-hidden="true">·</span>
+        <a href="/rss.xml">RSS</a>
+        <span class="site-footer-sep" aria-hidden="true">·</span>
+        <a href="/projects.xml">Projects RSS</a>
       </footer>
     </div>
+    <script>
+      import "../scripts/desk";
+    </script>
   </body>
 </html>

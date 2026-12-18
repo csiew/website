@@ -80,7 +80,7 @@ const structuredData = {
       {screenshots.length > 0 && (
         <div class="project-screenshots">
           {screenshots.map((screenshot: string) => (
-            <a href={`/content/projects/${project.data.slug}${screenshot}`}>
+            <a href={`/content/projects/${project.data.slug}${screenshot}`} target="_blank" rel="noreferrer">
               <img src={`/content/projects/${project.data.slug}${screenshot}`} alt={`${project.data.title} screenshot`} />
             </a>
           ))}

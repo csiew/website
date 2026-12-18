@@ -1,12 +1,29 @@
+---
+import { ABOUT } from "../lib/about";
+import { CONTACT_LINKS } from "../lib/contact";
+---
+
 <article class="about">
   <header class="about-header">
+    <p class="about-kicker">About · Melbourne, Australia</p>
     <div class="about-copy">
-      <p class="lede">Software engineer in Melbourne building web apps, browser tools, and services.</p>
+      <p class="lede">{ABOUT.lede}</p>
     </div>
   </header>
   <div class="about-body">
-    <p>I'm Clarence Siew, a software engineer based in Melbourne, Australia, though I originally hail from sunny Penang, Malaysia.</p>
-    <p>I started coding when I was 10 with Windows batch scripts, and now I build web apps and services both professionally and as a hobby.</p>
-    <p>I enjoy making small technical obsessions useful, exploring frontend architecture, and learning through side projects.</p>
+    {ABOUT.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
   </div>
+  <section class="about-contact" aria-labelledby="about-contact-title">
+    <h3 id="about-contact-title">Elsewhere on the internet</h3>
+    <ul class="contact-links">
+      {CONTACT_LINKS.map((link) => (
+        <li>
+          <a href={link.url} target="_blank" rel="noopener noreferrer">
+            <span class="contact-network">{link.title}</span>
+            <span class="contact-handle">{link.handle}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
 </article>

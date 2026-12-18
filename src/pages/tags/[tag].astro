@@ -35,6 +35,8 @@ const posts = (await getCollection("posts"))
   title={`#${label} | ${SITE.name}`}
   description={`Projects and writing tagged ${label} by ${SITE.name}`}
   pathname={`/tags/${tag}`}
+  sheetLabel={`#${label}`}
+  sheetSection={projects.length > 0 && posts.length === 0 ? "projects" : "posts"}
 >
   <h2>#{label}</h2>
   {projects.length > 0 && (
