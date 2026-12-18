@@ -77,7 +77,7 @@ test("WEB-HOME-001: shows the three-stanza prose homepage under the yellow Home 
   await expect(page.locator(".home-poster")).toHaveCount(1);
   await expect(page.locator(".home-stanza")).toHaveCount(3);
   expect(await stanzaTexts(page)).toEqual(STANZA_COPY);
-  await expect(page.locator(".home-poster a")).toHaveCount(0);
+  await expect(page.locator(".home-poster .home-contact-card a")).toHaveCount(6);
 
   await expect(page.getByRole("navigation", { name: "Site outline" })).toHaveCount(0);
   await expect(page.locator("[data-outline-node]")).toHaveCount(0);
@@ -87,10 +87,11 @@ test("WEB-HOME-001: shows the three-stanza prose homepage under the yellow Home 
   const homeTab = nav.getByRole("link", { name: "Home", exact: true });
   await expect(homeTab).toHaveAttribute("aria-current", "page");
 
-  const bandBackground = await page
-    .locator(".menubar-band")
-    .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(bandBackground).toBe("rgb(244, 210, 60)");
+  const header = page.locator("header.menubar");
+  const pageColour = await header.evaluate((element) => getComputedStyle(element).getPropertyValue("--page-colour").trim());
+  expect(pageColour).toBe("#f4d23c");
+  await expect(page.locator(".menubar-sheet")).toBeVisible();
+  await expect(page.locator(".menubar-sheet[data-ready]")).toHaveCount(1);
 
   const bodyBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bodyBackground).toBe("rgb(255, 255, 255)");
@@ -170,8 +171,11 @@ test("WEB-HOME-002: places six word-adjacent glyphs within key phrases without c
       if (document.querySelectorAll(".home-word").length > 0) {
         issues.push(".home-word elements remain");
       }
-      if (document.querySelectorAll("script[src]").length > 0) {
-        issues.push("script[src] elements found");
+      const shuffleScripts = [...document.scripts].filter((script) =>
+        /home-shapes|shuffle/i.test(`${script.src} ${script.textContent ?? ""}`)
+      );
+      if (shuffleScripts.length > 0) {
+        issues.push("shuffle script elements found");
       }
 
       const stanzas = [...document.querySelectorAll<HTMLElement>(".home-stanza p")].map((paragraph) =>
@@ -389,5 +393,76 @@ test("WEB-HOME-004: fits the poster without horizontal overflow from 320px to 19
     );
 
     expect(issues, `viewport ${width}x${height}`).toEqual([]);
+  }
+});
+
+test("WEB-HOME-005: renders the stitched leather contact card with six accessible external links", async ({ page, browser }) => {
+  const contactNames = ["LinkedIn", "GitHub", "Mastodon", "Bluesky", "Threads", "Instagram"];
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await waitForGlyphs(page);
+
+  const card = page.locator(".home-poster > section#contact.home-contact-card");
+  await expect(card).toHaveCount(1);
+  await expect(page.locator(".home-poster > :last-child")).toHaveAttribute("id", "contact");
+  await expect(card).toHaveAttribute("aria-labelledby", "home-contact-title");
+  await expect(card).toBeVisible();
+  await expect(card.locator("h2.home-contact-card-title")).toHaveText("Contact");
+  await expect(card.locator("[data-stitch]")).toHaveCount(7);
+  await expect(card.locator("a[target='_blank']")).toHaveCount(6);
+
+  for (const name of contactNames) {
+    const link = card.getByRole("link", { name: `${name} (external link)` });
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", /noreferrer/);
+    await expect(link.locator(`.contact-icon[data-contact-icon="${name}"]`)).toHaveCount(1);
+    await expect(link).toContainText(name);
+    const grain = await link.evaluate((element) => getComputedStyle(element).getPropertyValue("--grain"));
+    expect(grain).toContain("/leather-pore.webp");
+  }
+
+  const cardGrain = await card.evaluate((element) => getComputedStyle(element).getPropertyValue("--grain"));
+  expect(cardGrain).toContain("/leather-pore.webp");
+  await expect(page.locator('[data-contact-icon="Instagram"] [data-cord-wrap]')).toHaveCount(1);
+
+  const contrasts = await card.locator(".home-contact-links li").evaluateAll((items) =>
+    items.map((item) => {
+      const link = item.querySelector("a");
+      const label = item.querySelector(".home-contact-label");
+      if (!(link instanceof HTMLElement) || !(label instanceof HTMLElement)) return 0;
+      const parse = (value: string) =>
+        (value.match(/\d+(?:\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+      const luminance = (rgb: number[]) => {
+        const linear = rgb.map((channel) => {
+          const value = channel / 255;
+          return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+      };
+      const background = luminance(parse(getComputedStyle(link).backgroundColor));
+      const foreground = luminance(parse(getComputedStyle(label).color));
+      return (Math.max(background, foreground) + 0.05) / (Math.min(background, foreground) + 0.05);
+    })
+  );
+  expect(contrasts).toHaveLength(6);
+  for (const ratio of contrasts) {
+    expect(ratio, "contact label contrast ratio").toBeGreaterThanOrEqual(4.5);
+  }
+
+  await page.goto("/projects");
+  await expect(page.locator("#contact")).toHaveCount(0);
+
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  try {
+    await plain.goto("/");
+    await expect(plain.locator("#contact.home-contact-card")).toBeVisible();
+    await expect(plain.locator("#contact.home-contact-card a")).toHaveCount(6);
+    for (const name of contactNames) {
+      await expect(plain.locator("#contact").getByRole("link", { name: `${name} (external link)` })).toHaveCount(1);
+    }
+  } finally {
+    await context.close();
   }
 });

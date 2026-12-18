@@ -182,7 +182,7 @@ describe("site frame requirements", () => {
     }
   });
 
-  it("WEB-FRAME-003: renders contact links, RSS and a single theme button in the footer", () => {
+  it("WEB-FRAME-003: renders legal text, RSS and a single theme button in the footer without contact links", () => {
     expect(existsSync(resolve(root, "src/components/SiteFooter.astro"))).toBe(true);
 
     const footer = read("src/components/SiteFooter.astro");
@@ -190,11 +190,13 @@ describe("site frame requirements", () => {
     const index = read("src/pages/index.astro");
     const menuBar = read("src/components/MenuBar.astro");
 
-    expect(footer).toMatch(/import\s*\{[^}]*CONTACT_LINKS[^}]*\}\s*from\s+["']\.\.\/lib\/contact["']/s);
+    expect(footer).not.toMatch(/CONTACT_LINKS/);
+    expect(footer).not.toContain('id="contact"');
+    expect(footer).not.toContain("target=\"_blank\"");
 
     for (const snippet of [
-      "CONTACT_LINKS.map",
-      'id="contact"',
+      "SITE.name",
+      "©",
       "/rss.xml",
       "data-theme-cycle",
       "data-theme-label"
@@ -246,9 +248,12 @@ describe("site frame requirements", () => {
     expect(css).not.toMatch(/body\s*\{[^}]*user-select:\s*none/s);
   });
 
-  it("WEB-FRAME-008: maps each page key to a page colour and defines tab radii, fillets and band styles", () => {
+  it("WEB-FRAME-008: maps each page key to a page colour and renders the SVG felt menubar geometry", () => {
     const pages = read("src/lib/pages.ts");
     const chrome = read("src/styles/site-chrome.css");
+    const menuBar = read("src/components/MenuBar.astro");
+    const feltFile = resolve(root, "public/felt-fibres.svg");
+    const felt = read("public/felt-fibres.svg");
 
     const pageColours: [RegExp, string][] = [
       [/home:\s*\{[^}]*#f4d23c/s, "#f4d23c"],
@@ -275,46 +280,49 @@ describe("site frame requirements", () => {
     }
 
     for (const snippet of [
-      ".menubar-tab",
-      ".menubar-band",
-      'aria-current="page"',
-      "background: var(--page-colour)",
-      "color: #111",
-      "height: var(--band-height)"
+      "MENU_TABS.map",
+      "data-menubar-sheet",
+      "data-dye-active",
+      "data-dye-inactive",
+      "data-sheet-stitch-active",
+      "data-sheet-stitch-tab",
+      'aria-current={meta.activeTab === tab.key ? "page" : undefined}',
+      "style={`--tab-colour:${tab.colour}`}",
+      "style={`--page-colour:${meta.colour}`}",
+      'href="/felt-fibres.svg"',
+      "header.dataset.menubarReady",
+      "svg.dataset.ready"
     ]) {
-      expect(chrome, snippet).toContain(snippet);
+      expect(menuBar, snippet).toContain(snippet);
     }
-
-    expect(chrome).toMatch(/border-radius[^;]*var\(--tab-radius\)/s);
-
-    const rules = chrome.split("}");
-    const hasFillet = (pseudo: string) =>
-      rules.some((rule) => rule.includes(pseudo) && rule.includes("var(--tab-fillet)"));
-
-    expect(hasFillet("::before")).toBe(true);
-    expect(hasFillet("::after")).toBe(true);
-
-    const hasRadialMask = (pseudo: string) =>
-      rules.some(
-        (rule) =>
-          rule.includes(pseudo) &&
-          rule.includes("radial-gradient") &&
-          (rule.includes("mask-image:") || rule.includes("-webkit-mask-image:"))
-      );
-
-    expect(hasRadialMask("::before")).toBe(true);
-    expect(hasRadialMask("::after")).toBe(true);
 
     for (const snippet of [
-      "gap: clamp(0.8rem, 1.4vw, 1.25rem)",
+      ".menubar-sheet",
+      ".menubar-tab",
+      ".menubar-band",
+      "color: #111",
+      "height: var(--band-height)",
+      "gap: clamp(0.7rem, 1.2vw, 1.05rem)",
       "min-height: 2.75rem",
-      "padding: 0.7rem clamp(1rem, 1.8vw, 1.5rem) 0.6rem"
+      "padding: 0.7rem clamp(1rem, 1.8vw, 1.5rem) 0.6rem",
+      "header.menubar[data-menubar-ready] .menubar-sheet",
+      "header.menubar[data-menubar-ready] .menubar-tab",
+      "background: var(--tab-colour)",
+      "header.menubar[data-menubar-ready] .menubar-band",
+      "background: var(--page-colour)",
+      "background: transparent"
     ]) {
       expect(chrome, snippet).toContain(snippet);
     }
 
+    expect(chrome).toMatch(/border-radius:\s*var\(--tab-radius\)\s+var\(--tab-radius\)\s+0\s+0/);
     expect(chrome).not.toContain("min-height: 3rem");
     expect(chrome).not.toContain("padding-top: 0.85rem");
+
+    expect(existsSync(feltFile), "public/felt-fibres.svg exists").toBe(true);
+    expect(felt).toContain("<path");
+    expect(felt).not.toContain("<line");
+    expect(existsSync(feltFile) ? statSync(feltFile).size : Infinity, "felt texture size").toBeLessThan(20_000);
   });
 
   it("WEB-FRAME-009: defines a flat pictogram glyph library and removes geometric shape primitives", () => {

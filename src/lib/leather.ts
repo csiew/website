@@ -1,17 +1,8 @@
 // Deterministic leather surface recipes: each piece gets its own dye mottle
-// seed, crease set, sheen breakup and pore-grain tile/offset.
-const uri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg.replace(/\s+/g, " ").trim())}")`;
+// seed, crease set, sheen breakup and pore-grain offset.
+import { createRng } from "./rng";
 
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const uri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg.replace(/\s+/g, " ").trim())}")`;
 
 function mottleSvg(seed: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480">
@@ -51,14 +42,14 @@ const CARD_CREASE_TEMPLATES = [
 ];
 
 function creasesSvg(seed: number, card: boolean): string {
-  const rand = rng(seed * 104729 + 31);
+  const rand = createRng(seed * 104729 + 31);
   const templates = [...(card ? CARD_CREASE_TEMPLATES : PATCH_CREASE_TEMPLATES)];
   const count = card ? 5 : 2 + (seed % 2);
   const num = (s: string) => parseFloat(s);
   const paths: string[] = [];
   for (let i = 0; i < count && templates.length; i++) {
     const pick = Math.floor(rand() * templates.length);
-    const [template] = templates.splice(pick, 1);
+    const template = templates.splice(pick, 1)[0];
     // The templates only use absolute M/C commands; jitter every coordinate.
     const jittered = template.replace(/-?\d+(?:\.\d+)?/g, (value) => {
       const n = num(value) + (rand() * 2 - 1) * 2.6;
@@ -106,15 +97,14 @@ export function leatherVars(seed: number, options: { card?: boolean } = {}): str
   const card = options.card ?? false;
   const mottleX = -((seed * 173 + 59) % 480);
   const mottleY = -((seed * 97 + 131) % 480);
-  const grainX = -((seed * 211 + 47) % 512);
-  const grainY = -((seed * 149 + 89) % 512);
-  const pore = ((seed - 1) % 7) + 1;
+  const grainX = -((seed * 211 + 47) % 256);
+  const grainY = -((seed * 149 + 89) % 256);
   return [
     `--mottle:${uri(mottleSvg(seed))}`,
     `--mottle-pos:${mottleX}px ${mottleY}px`,
     `--creases:${uri(creasesSvg(seed, card))}`,
     `--sheen:${uri(sheenSvg(seed, card))}`,
-    `--grain:url("/leather-pore-${pore}.png")`,
+    "--grain:url(\"/leather-pore.webp\")",
     `--grain-pos:${grainX}px ${grainY}px`
   ].join(";");
 }

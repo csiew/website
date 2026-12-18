@@ -1,7 +1,7 @@
 {
   "slug": "poster-rework",
   "status": "complete",
-  "summary": "Rework the site around a restrained three-stanza prose homepage with word-adjacent pictogram glyphs, a centered content column with aligned tab menubar and footer, vibrant page colours, enlarged row glyphs, aligned detail-page titles and matching editorial indexes and article pages.",
+  "summary": "Rework the site around a restrained three-stanza prose homepage with word-adjacent pictogram glyphs, a centered content column with aligned stitched-felt tab menubar and footer, a stitched leather contact card, vibrant page colours, enlarged row glyphs, aligned detail-page titles and matching editorial indexes and article pages.",
   "phases": [
     {
       "number": 1,
@@ -98,6 +98,11 @@
       "date": "2026-12-18",
       "phase": 7,
       "note": "Phase 7 complete: removed project detail glyph so project titles align with post titles, enlarged shared row glyphs to clamp(2.25rem, 3.5vw, 3.25rem); tests green and review clean"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": 7,
+      "note": "PR-readiness follow-up: aligned requirements and tests with the stitched felt menubar and leather contact card, added no-JS menubar fallback and accessible contact-label contrast, extracted decorative scripts to a bundled module, compressed textures and removed obsolete pore PNGs, removed showdown and updated all packages with flat ESLint config; audit clean, tests green and review clean"
     }
   ]
 }

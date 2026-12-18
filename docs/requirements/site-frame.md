@@ -1,9 +1,9 @@
 # Site frame
 
 Purpose: Give every page the shared document frame, centered content column and aligned chrome, theme, global menubar, footer, shared glyph library and route contracts.
-Covers: Base layout metadata and document shell, global tab menubar with compact equal-height tabs, page-colour band geometry, centered content column and aligned chrome, footer contact block, theme cycle, shared visual tokens and palette, flat pictogram glyph primitives, route preservation, focus/selection/reduced-motion baseline and the 404 fallback.
-Does not cover: Homepage prose and word-adjacent glyph placement (home-page); project, post and tag presentation (content-pages).
-Code: src/layouts/BaseLayout.astro, src/components/MenuBar.astro, src/components/SiteFooter.astro, src/components/Glyph.astro, src/pages/404.astro, src/styles/main.css, src/styles/site-chrome.css, src/styles/not-found.css, src/lib/pages.ts, src/lib/glyphs.ts, src/lib/site.ts, src/lib/contact.ts
+Covers: Base layout metadata and document shell, global tab menubar with compact equal-height tabs over one compact felt-textured SVG sheet, page-colour band geometry, centered content column and aligned chrome, footer legal/RSS and theme controls, theme cycle, shared visual tokens and palette, flat pictogram glyph primitives, route preservation, focus/selection/reduced-motion baseline and the 404 fallback.
+Does not cover: Homepage prose, homepage contact card and word-adjacent glyph placement (home-page); project, post and tag presentation (content-pages).
+Code: src/layouts/BaseLayout.astro, src/components/MenuBar.astro, src/components/SiteFooter.astro, src/components/Glyph.astro, src/pages/404.astro, src/styles/main.css, src/styles/site-chrome.css, src/styles/not-found.css, src/lib/pages.ts, src/lib/glyphs.ts, src/lib/site.ts, public/felt-fibres.svg
 Depends on: None
 
 ## Requirements
@@ -24,13 +24,13 @@ Depends on: None
 - Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
 - Links: needs WEB-FRAME-008
 
-### WEB-FRAME-003 — Shared footer with contact anchor
+### WEB-FRAME-003 — Shared footer with legal, RSS and theme control
 - Type: must do · Status: implemented · Priority: P0
-- Statement: Every page renders `SiteFooter` containing `#contact`, all six `CONTACT_LINKS` external links, an RSS link, copyright text and exactly one theme cycle button. Contact is not a menubar tab, and there is no shuffle button or `showShuffle` prop. Footer content shares the centered column defined by WEB-FRAME-010.
-- Why: Contact information and utilities stay available on every page without competing with the page tabs; the random shuffle interaction has been removed.
-- Code: src/components/SiteFooter.astro, src/layouts/BaseLayout.astro, src/lib/contact.ts
+- Statement: Every page renders `SiteFooter` containing copyright text, an RSS link and exactly one theme cycle button. Contact links are not duplicated in the footer (they live in the homepage contact card, WEB-HOME-005), contact is not a menubar tab, and there is no shuffle button or `showShuffle` prop. Footer content shares the centered column defined by WEB-FRAME-010.
+- Why: Legal text, RSS and theme control stay available on every page without competing with the page tabs; the contact card lives on the homepage and the random shuffle interaction has been removed.
+- Code: src/components/SiteFooter.astro, src/layouts/BaseLayout.astro
 - Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
-- Links: related to WEB-FRAME-010
+- Links: related to WEB-FRAME-010, WEB-HOME-005
 
 ### WEB-FRAME-004 — Theme cycle and persistence
 - Type: must do · Status: implemented · Priority: P0
@@ -60,13 +60,13 @@ Depends on: None
 - Why: The Geoform reference disables text selection and uses tiny controls; this personal site should stay readable, copyable and keyboard-friendly.
 - Code: src/styles/main.css, src/styles/site-chrome.css
 - Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
-- Links: limits WEB-FRAME-001, WEB-FRAME-002, WEB-FRAME-003, WEB-FRAME-004, WEB-FRAME-005, WEB-FRAME-006, WEB-FRAME-008, WEB-FRAME-009, WEB-FRAME-010, WEB-HOME-001, WEB-HOME-002, WEB-HOME-003, WEB-HOME-004, WEB-CONTENT-001, WEB-CONTENT-002, WEB-CONTENT-003, WEB-CONTENT-004, WEB-CONTENT-005, WEB-CONTENT-006
+- Links: limits WEB-FRAME-001, WEB-FRAME-002, WEB-FRAME-003, WEB-FRAME-004, WEB-FRAME-005, WEB-FRAME-006, WEB-FRAME-008, WEB-FRAME-009, WEB-FRAME-010, WEB-HOME-001, WEB-HOME-002, WEB-HOME-003, WEB-HOME-004, WEB-HOME-005, WEB-CONTENT-001, WEB-CONTENT-002, WEB-CONTENT-003, WEB-CONTENT-004, WEB-CONTENT-005, WEB-CONTENT-006
 
-### WEB-FRAME-008 — Page colours, tab-to-band geometry and tab sizing
+### WEB-FRAME-008 — Page colours, SVG felt sheet and tab sizing
 - Type: must do · Status: implemented · Priority: P0
-- Statement: `PAGE_META` maps Home to yellow `#f4d23c`, Projects to orange `#f06a2c`, Posts to teal `#43c6ac`, Tags to green `#6dbe4e` and 404 to blue `#3ba6dd`; `MENU_TABS` carries the Home, Projects and Posts colours. Each tab always shows its own page colour, all three tabs share the same height and padding, the gap between tabs is compact while clearing the active fillet, and only the active tab merges into a full-width band of the same colour through inverted bottom fillets without becoming taller or gaining extra spacing.
-- Why: The user approved the tab shape and page colours but wants tighter spacing, roomier inner padding, and no larger active tab.
-- Code: src/lib/pages.ts, src/components/MenuBar.astro, src/styles/site-chrome.css, src/styles/main.css
+- Statement: `PAGE_META` maps Home to yellow `#f4d23c`, Projects to orange `#f06a2c`, Posts to teal `#43c6ac`, Tags to green `#6dbe4e` and 404 to blue `#3ba6dd`; `MENU_TABS` carries the Home, Projects and Posts colours. `MenuBar` draws one compact path-grouped `/felt-fibres.svg` patterned sheet whose clip path, per-tab dye regions, active tab-to-band continuous region and inset stitch paths are measured from the live tab boxes on load and resize; the sheet is only shown after those paths are built (`header.menubar[data-menubar-ready]`). Each tab always shows its own page colour, all three tabs share the same height and padding, the gap between tabs is compact while clearing the active fillet, and the active tab merges into a full-width band of the same colour without becoming taller or gaining extra spacing. Without JavaScript, before the paths are built, or if the script fails, the sheet stays hidden and CSS tab and band backgrounds keep the same colours.
+- Why: The user approved the stitched felt sheet, tab shape and page colours but wants them as one die-cut textured piece with compact spacing, roomier inner padding, accurate no-JS fallback and no larger active tab.
+- Code: src/lib/pages.ts, src/components/MenuBar.astro, src/styles/site-chrome.css, src/styles/main.css, public/felt-fibres.svg
 - Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
 - Links: needs WEB-FRAME-001, WEB-FRAME-002, related to WEB-FRAME-010
 

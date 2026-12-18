@@ -11,7 +11,20 @@
   z-index: 0;
   overflow: visible;
   pointer-events: none;
+  visibility: hidden;
   filter: drop-shadow(0 3px 6px rgba(59, 42, 22, 0.22));
+}
+
+header.menubar[data-menubar-ready] .menubar-sheet {
+  visibility: visible;
+}
+
+header.menubar[data-menubar-ready] .menubar-tab {
+  background: transparent;
+}
+
+header.menubar[data-menubar-ready] .menubar-band {
+  background: transparent;
 }
 
 .menubar-tabs {
@@ -33,7 +46,7 @@
   flex: 0 0 auto;
   min-height: 2.75rem;
   padding: 0.7rem clamp(1rem, 1.8vw, 1.5rem) 0.6rem;
-  background: transparent;
+  background: var(--tab-colour);
   text-shadow: 0 1px 1px rgba(255, 255, 255, 0.45), 0 -1px 0 rgba(0, 0, 0, 0.15);
   filter: blur(0.4px);
   color: #111;
@@ -59,6 +72,7 @@
 
 .menubar-band {
   height: var(--band-height);
+  background: var(--page-colour);
 }
 
 .site-footer {

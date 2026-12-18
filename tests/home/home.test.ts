@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -112,9 +112,12 @@ describe("home page requirements", () => {
     const headings = article.match(/<h1\b[^>]*>/gi) ?? [];
     expect(headings.length, "article has exactly one <h1>").toBe(1);
     expect(headings[0], "h1 has class sr-only").toMatch(/\bclass\s*=\s*["'][^"']*\bsr-only\b[^"']*["']/);
-    expect(article, "article has no <a> links").not.toMatch(/<a\b/i);
+    expect(article, "article contains the contact card section").toMatch(/\bid=["']contact["']/);
 
-    expect(home, "Home.astro has no <script> tag").not.toMatch(/<script\b/i);
+    expect(home, "Home.astro loads the bundled contact-card script").toMatch(
+      /<script>\s*import\s+["']\.\.\/scripts\/home-contact["'];?\s*<\/script>/
+    );
+    expect(home, "Home.astro has no inline script blocks").not.toMatch(/<script\s+is:inline/);
     expect(home, "Home.astro has no data-shapes attribute").not.toContain("data-shapes");
   });
 
@@ -212,11 +215,19 @@ describe("home page requirements", () => {
     const footer = read("src/components/SiteFooter.astro");
     const layout = read("src/layouts/BaseLayout.astro");
     const index = read("src/pages/index.astro");
+    const contactScript = read("src/scripts/home-contact.ts");
 
-    expect(home).not.toMatch(/<script\b/i);
+    expect(home).toContain("import \"../scripts/home-contact\";");
+    expect(home).not.toMatch(/<script\s+is:inline/);
     expect(home).not.toContain("home-shapes");
     expect(home).not.toContain("data-shapes");
     expect(home).not.toContain("data-shape-shuffle");
+    expect(contactScript, "contact-card script exists").not.toBe("");
+    expect(contactScript, "contact-card script draws stitch paths").toContain("data-stitch");
+    expect(contactScript, "contact-card script draws cord wraps").toContain("data-cord-wrap");
+    expect(contactScript, "contact-card script is decorative only").not.toMatch(
+      /shuffle|localStorage|sessionStorage|home-shapes/i
+    );
 
     for (const [file, content] of [
       ["src/components/SiteFooter.astro", footer],
@@ -227,6 +238,79 @@ describe("home page requirements", () => {
       expect(content, `${file} does not contain data-shape-shuffle`).not.toContain("data-shape-shuffle");
       expect(content, `${file} does not contain Shuffle shapes`).not.toContain("Shuffle shapes");
       expect(content, `${file} does not contain shuffle-shapes`).not.toContain("shuffle-shapes");
+    }
+  });
+
+  it("WEB-HOME-005: renders the stitched leather contact card with six accessible external links", () => {
+    const home = read("src/components/Home.astro");
+    const homeCss = read("src/styles/home.css");
+    const icons = read("src/lib/contact-icons.ts");
+    const leather = read("src/lib/leather.ts");
+    const contactNames = ["LinkedIn", "GitHub", "Mastodon", "Bluesky", "Threads", "Instagram"];
+
+    expect(home).toMatch(/import\s*\{\s*CONTACT_LINKS\s*\}\s*from\s*["']\.\.\/lib\/contact["']/);
+    expect(home).toContain("import ContactIcon from \"./ContactIcon.astro\"");
+    expect(home).toContain("import StitchBorder from \"./StitchBorder.astro\"");
+    expect(home).toContain("import { leatherVars } from \"../lib/leather\"");
+
+    for (const snippet of [
+      'id="contact"',
+      'class="home-contact-card"',
+      "<h2 id=\"home-contact-title\" class=\"home-contact-card-title\">Contact</h2>",
+      "CONTACT_LINKS.map",
+      'target="_blank"',
+      'rel="noreferrer"',
+      "aria-label={`${link.title} (external link)`}",
+      "<StitchBorder inset={8} seed={1} />",
+      "<StitchBorder inset={8} seed={seed} />",
+      "<ContactIcon name={link.title} class=\"home-contact-icon\" />",
+      "leatherVars(seed)"
+    ]) {
+      expect(home, `Home.astro contains ${snippet}`).toContain(snippet);
+    }
+
+    for (const name of contactNames) {
+      expect(icons, `contact-icons.ts defines ${name}`).toContain(`${name}:`);
+    }
+    expect(icons.match(/kind:\s*"cord",\s*cord:/g)?.length, "one cord icon").toBe(1);
+    expect(icons).not.toContain("colour:");
+
+    expect(leather).toContain("createRng");
+    expect(leather).toContain('--grain:url(\\"/leather-pore.webp\\")');
+    expect(leather).not.toContain("leather-pore-${pore}");
+    expect(exists("public/leather-pore.webp"), "public/leather-pore.webp exists").toBe(true);
+    expect(exists("public/leather-pore.webp") ? statSync(resolve(root, "public/leather-pore.webp")).size : Infinity).toBeLessThan(30_000);
+    for (let pore = 1; pore <= 7; pore++) {
+      expect(exists(`public/leather-pore-${pore}.png`), `old pore ${pore} PNG removed`).toBe(false);
+    }
+    expect(homeCss).toMatch(/256px 256px/);
+    expect(homeCss).toMatch(/\.home-contact-card::after,\s*\.home-contact-links a::before\s*\{[^}]*background-size:\s*256px 256px/s);
+    expect(homeCss.match(/480px 480px/g)?.length, "home.css uses 480px mottle tiles").toBe(2);
+    expect(homeCss).not.toContain("512px 512px");
+    expect(homeCss).toMatch(/\.home-contact-card-title\s*\{[^}]*z-index:\s*3/s);
+    expect(homeCss).toMatch(/\.home-contact-label\s*\{[^}]*z-index:\s*3/s);
+
+    const luminance = (hex: string) => {
+      const value = hex.replace("#", "");
+      const channels = [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16) / 255);
+      const linear = channels.map((channel) =>
+        channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+      );
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    };
+    const contrast = (foreground: string, background: string) => {
+      const first = luminance(foreground);
+      const second = luminance(background);
+      return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+    };
+    const pairs = [...homeCss.matchAll(/nth-child\((\d+)\)\s*\{([^}]*)\}/g)].map((match) => {
+      const patch = match[2].match(/--patch:\s*(#[0-9a-fA-F]{6})/)?.[1] ?? "";
+      const label = match[2].match(/--label:\s*(#[0-9a-fA-F]{6})/)?.[1] ?? "";
+      return { index: Number(match[1]), patch, label };
+    });
+    expect(pairs.map((pair) => pair.index), "six patch contrast pairs").toEqual([1, 2, 3, 4, 5, 6]);
+    for (const pair of pairs) {
+      expect(contrast(pair.label, pair.patch), `contact tile ${pair.index} label contrast`).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

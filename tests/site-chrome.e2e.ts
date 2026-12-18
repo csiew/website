@@ -48,8 +48,7 @@ test("WEB-FRAME-002: shows Home, Projects and Posts tabs on every page and marks
   }
 });
 
-test("WEB-FRAME-003: shows the footer contact anchor, six contact links, RSS, theme control and 24px tap targets on every page", async ({ page }) => {
-  const contactNames = ["LinkedIn", "GitHub", "Mastodon", "Bluesky", "Threads", "Instagram"];
+test("WEB-FRAME-003: shows legal text, RSS and a single theme control in the footer without contact links", async ({ page }) => {
   const year = new Date().getFullYear();
   const paths = [
     "/",
@@ -71,18 +70,10 @@ test("WEB-FRAME-003: shows the footer contact anchor, six contact links, RSS, th
 
     const footer = page.locator("footer.site-footer");
     await expect(footer).toBeVisible();
-
-    const contact = footer.locator("#contact");
-    await expect(contact).toHaveCount(1);
-    await expect(contact).toBeVisible();
-
-    await expect(contact.locator('a[target="_blank"]')).toHaveCount(6);
-
-    for (const name of contactNames) {
-      const link = contact.getByRole("link", { name: new RegExp(name) });
-      await expect(link).toHaveCount(1);
-      await expect(link).toHaveAttribute("target", "_blank");
-      await expect(link).toHaveAttribute("rel", /noreferrer/);
+    await expect(footer.locator("#contact")).toHaveCount(0);
+    await expect(footer.locator('a[target="_blank"]')).toHaveCount(0);
+    if (path !== "/") {
+      await expect(page.locator("#contact")).toHaveCount(0);
     }
 
     await expect(footer.locator('a[href="/rss.xml"]')).toBeVisible();
@@ -229,50 +220,31 @@ test("WEB-FRAME-007: gives menubar tabs, content links and footer controls a vis
   expect(motion?.animationDuration).toBe("0s");
 });
 
-test("WEB-FRAME-008: merges the active tab into the coloured header band while keeping content on paper", async ({ page }) => {
+test("WEB-FRAME-008: colours tabs and the active band from MenuBar SVG geometry with a no-JS fallback", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  const getGeometry = (target: typeof page) =>
+  const readMenubar = (target: typeof page) =>
     target.evaluate(() => {
-      const read = (element: Element | null) => {
-        if (!(element instanceof HTMLElement)) return null;
-        const style = getComputedStyle(element);
-        const before = getComputedStyle(element, "::before");
-        const after = getComputedStyle(element, "::after");
-        const readMask = (pseudo: CSSStyleDeclaration) => {
-          const extended = pseudo as CSSStyleDeclaration & {
-            maskImage?: string;
-            webkitMaskImage?: string;
-          };
-          return {
-            maskImage: extended.maskImage || pseudo.getPropertyValue("mask-image"),
-            webkitMaskImage: extended.webkitMaskImage || pseudo.getPropertyValue("-webkit-mask-image")
-          };
-        };
-        const rect = element.getBoundingClientRect();
+      const header = document.querySelector<HTMLElement>("header.menubar");
+      const sheet = document.querySelector<SVGSVGElement>(".menubar-sheet");
+      if (!header || !sheet) return null;
+      const headerRect = header.getBoundingClientRect();
+      const sheetRect = sheet.getBoundingClientRect();
+      const tabs = [...document.querySelectorAll<HTMLElement>(".menubar-tab")].map((tab) => {
+        const rect = tab.getBoundingClientRect();
+        const style = getComputedStyle(tab);
         return {
+          key: tab.dataset.tabKey ?? "",
+          text: tab.textContent?.trim() ?? "",
+          active: tab.getAttribute("aria-current") === "page",
+          colour: tab.style.getPropertyValue("--tab-colour").trim(),
           backgroundColor: style.backgroundColor,
           color: style.color,
           paddingTop: style.paddingTop,
           paddingBottom: style.paddingBottom,
           paddingLeft: style.paddingLeft,
-          paddingRight: style.paddingRight,
           borderTopLeftRadius: style.borderTopLeftRadius,
           borderTopRightRadius: style.borderTopRightRadius,
-          pseudoBefore: {
-            content: before.content,
-            width: before.width,
-            height: before.height,
-            backgroundColor: before.backgroundColor,
-            ...readMask(before)
-          },
-          pseudoAfter: {
-            content: after.content,
-            width: after.width,
-            height: after.height,
-            backgroundColor: after.backgroundColor,
-            ...readMask(after)
-          },
           rect: {
             top: rect.top,
             bottom: rect.bottom,
@@ -282,119 +254,169 @@ test("WEB-FRAME-008: merges the active tab into the coloured header band while k
             height: rect.height
           }
         };
-      };
-
-      const tabs = Array.from(document.querySelectorAll(".menubar-tab"));
-      const tabByText = (label: string) =>
-        tabs.find((tab) => tab.textContent?.trim() === label) ?? null;
-      const tabsElement = document.querySelector(".menubar-tabs");
-      const tabsStyle = tabsElement instanceof HTMLElement ? getComputedStyle(tabsElement) : null;
-      const parseGap = (style: CSSStyleDeclaration | null) => {
-        if (!style) return 0;
-        for (const value of [style.columnGap, style.gap]) {
+      });
+      const band = document.querySelector<HTMLElement>(".menubar-band");
+      const bandRect = band?.getBoundingClientRect();
+      const tabsElement = document.querySelector<HTMLElement>(".menubar-tabs");
+      const tabsStyle = tabsElement ? getComputedStyle(tabsElement) : null;
+      let gap = 0;
+      if (tabsStyle) {
+        for (const value of [tabsStyle.columnGap, tabsStyle.gap]) {
           const parsed = parseFloat(value);
-          if (!Number.isNaN(parsed)) return parsed;
+          if (!Number.isNaN(parsed)) {
+            gap = parsed;
+            break;
+          }
         }
-        return 0;
-      };
-      const tabsGap = parseGap(tabsStyle);
-
+      }
+      const patternImage = sheet.querySelector("#felt-fibres image");
+      const activeDye = sheet.querySelector<SVGPathElement>("[data-dye-active]");
+      const inactiveDyes = [...sheet.querySelectorAll<SVGPathElement>("[data-dye-inactive]")].map((element) => ({
+        key: element.getAttribute("data-dye-inactive") ?? "",
+        fill: element.style.fill,
+        d: element.getAttribute("d") ?? ""
+      }));
+      const activeStitches = [
+        ...sheet.querySelectorAll<SVGPathElement>(
+          "[data-sheet-stitch-active], [data-sheet-stitch-active-shadow], [data-sheet-stitch-active-highlight]"
+        )
+      ];
+      const inactiveStitches = [...sheet.querySelectorAll<SVGPathElement>("[data-sheet-stitch-tab]")];
+      const main = document.querySelector<HTMLElement>("main");
+      const mainRect = main?.getBoundingClientRect();
       return {
-        nav: read(document.querySelector('nav[aria-label="Primary"]')),
-        activeTab: read(document.querySelector('.menubar-tab[aria-current="page"]')),
-        homeTab: read(tabByText("Home")),
-        projectsTab: read(tabByText("Projects")),
-        postsTab: read(tabByText("Posts")),
-        tabsGap,
-        band: read(document.querySelector(".menubar-band")),
-        body: read(document.body),
-        main: read(document.querySelector("main"))
+        pageColour: header.style.getPropertyValue("--page-colour").trim(),
+        headerRect: {
+          top: headerRect.top,
+          bottom: headerRect.bottom,
+          left: headerRect.left,
+          right: headerRect.right,
+          width: headerRect.width,
+          height: headerRect.height
+        },
+        sheetRect: {
+          top: sheetRect.top,
+          bottom: sheetRect.bottom,
+          left: sheetRect.left,
+          right: sheetRect.right,
+          width: sheetRect.width,
+          height: sheetRect.height
+        },
+        sheetReady: sheet.dataset.ready === "true",
+        sheetDisplay: getComputedStyle(sheet).display,
+        sheetVisibility: getComputedStyle(sheet).visibility,
+        sheetViewBox: sheet.getAttribute("viewBox") ?? "",
+        patternHref: patternImage?.getAttribute("href") ?? "",
+        activeDye: activeDye ? { d: activeDye.getAttribute("d") ?? "", style: activeDye.getAttribute("style") ?? "" } : null,
+        inactiveDyes,
+        activeStitchCount: activeStitches.length,
+        activeStitchD: activeStitches[0]?.getAttribute("d") ?? "",
+        inactiveStitchCount: inactiveStitches.length,
+        tabs,
+        gap,
+        band: bandRect && band
+          ? {
+              top: bandRect.top,
+              bottom: bandRect.bottom,
+              left: bandRect.left,
+              right: bandRect.right,
+              width: bandRect.width,
+              height: bandRect.height,
+              backgroundColor: getComputedStyle(band).backgroundColor
+            }
+          : null,
+        bodyBackground: getComputedStyle(document.body).backgroundColor,
+        mainBackground: main ? getComputedStyle(main).backgroundColor : "",
+        mainTop: mainRect?.top ?? null
       };
     });
 
+  const expectComputed = (menubar: Awaited<ReturnType<typeof readMenubar>>, label: string) => {
+    expect(menubar, `${label} menubar exists`).not.toBeNull();
+    if (!menubar) return;
+    expect(menubar.sheetReady, `${label} SVG geometry built`).toBe(true);
+    expect(menubar.sheetDisplay, `${label} sheet displayed`).not.toBe("none");
+    expect(menubar.sheetVisibility, `${label} sheet visible`).toBe("visible");
+    expect(menubar.patternHref, `${label} felt pattern href`).toBe("/felt-fibres.svg");
+    expect(Math.abs(menubar.sheetRect.width - menubar.headerRect.width), `${label} sheet width`).toBeLessThanOrEqual(1);
+    expect(Math.abs(menubar.sheetRect.height - menubar.headerRect.height), `${label} sheet height`).toBeLessThanOrEqual(1);
+    const viewBox = menubar.sheetViewBox.split(/\s+/).map(Number);
+    expect(viewBox[2], `${label} viewBox width follows header`).toBeCloseTo(menubar.headerRect.width, 0);
+    expect(viewBox[3], `${label} viewBox height follows header`).toBeCloseTo(menubar.headerRect.height, 0);
+    const active = menubar.tabs.find((tab) => tab.active);
+    expect(menubar.tabs, `${label} tab count`).toHaveLength(3);
+    const reference = active ?? menubar.tabs[0];
+    expect(reference, `${label} reference tab`).toBeDefined();
+    if (!reference) return;
+    expect(menubar.activeStitchCount, `${label} active stitch paths`).toBe(3);
+    expect(menubar.activeStitchD.length, `${label} active stitch path data`).toBeGreaterThan(20);
+    expect(menubar.inactiveStitchCount, `${label} inactive stitch paths`).toBe(active ? 6 : 9);
+    if (active) {
+      expect(menubar.activeDye?.style, `${label} active dye uses page colour`).toContain("var(--page-colour)");
+      expect(menubar.activeDye?.d.length ?? 0, `${label} active dye path`).toBeGreaterThan(20);
+    } else {
+      expect(menubar.activeDye, `${label} has no active dye`).toBeNull();
+    }
+    expect(menubar.inactiveDyes).toHaveLength(active ? 2 : 3);
+    for (const dye of menubar.inactiveDyes) {
+      expect(dye.d.length, `${label} ${dye.key} dye path`).toBeGreaterThan(20);
+      expect(dye.fill, `${label} ${dye.key} dye fill`).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+    }
+    for (const tab of menubar.tabs) {
+      expect(Math.abs(reference.rect.height - tab.rect.height), `${label} equal tab heights`).toBeLessThanOrEqual(1);
+      expect(reference.paddingTop, `${label} equal tab padding top`).toBe(tab.paddingTop);
+      expect(reference.paddingBottom, `${label} equal tab padding bottom`).toBe(tab.paddingBottom);
+      expect(tab.color, `${label} tab text colour`).toBe("rgb(17, 17, 17)");
+      expect(tab.backgroundColor, `${label} JS tab background transparent`).toBe("rgba(0, 0, 0, 0)");
+      expect(parseFloat(tab.borderTopLeftRadius), `${label} tab top-left radius`).toBeGreaterThanOrEqual(16);
+      expect(parseFloat(tab.borderTopRightRadius), `${label} tab top-right radius`).toBeGreaterThanOrEqual(16);
+    }
+    expect(menubar.gap, `${label} compact tab gap`).toBeLessThanOrEqual(21);
+    if (menubar.band && menubar.mainTop !== null) {
+      expect(menubar.mainTop, `${label} main starts below band`).toBeGreaterThanOrEqual(menubar.band.bottom - 1);
+    }
+  };
+
   await page.goto("/projects");
-  const projects = await getGeometry(page);
-  expect(projects.activeTab).not.toBeNull();
-  expect(projects.band).not.toBeNull();
-  expect(projects.homeTab).not.toBeNull();
-  expect(projects.postsTab).not.toBeNull();
-  expect(projects.body).not.toBeNull();
-  expect(projects.main).not.toBeNull();
-
-  expect(projects.activeTab?.backgroundColor).toBe("rgb(240, 106, 44)");
-  expect(projects.band?.backgroundColor).toBe("rgb(240, 106, 44)");
-  expect(parseFloat(projects.activeTab?.borderTopLeftRadius ?? "0")).toBeGreaterThanOrEqual(16);
-  expect(parseFloat(projects.activeTab?.borderTopRightRadius ?? "0")).toBeGreaterThanOrEqual(16);
-
-  for (const pseudo of [projects.activeTab?.pseudoBefore, projects.activeTab?.pseudoAfter]) {
-    expect(pseudo?.content).not.toBe("none");
-    expect(pseudo?.content).not.toBe("");
-    expect(parseFloat(pseudo?.width ?? "0")).toBeGreaterThan(0);
-    expect(parseFloat(pseudo?.height ?? "0")).toBeGreaterThan(0);
-    expect(pseudo?.backgroundColor).toBe(projects.activeTab?.backgroundColor);
-    expect(
-      `${pseudo?.maskImage ?? ""} ${pseudo?.webkitMaskImage ?? ""}`,
-      "radial-gradient mask"
-    ).toContain("radial-gradient");
+  const projects = await readMenubar(page);
+  expectComputed(projects, "/projects");
+  expect(projects?.pageColour).toBe("#f06a2c");
+  expect(projects?.tabs.find((tab) => tab.active)?.text).toBe("Projects");
+  for (const tab of projects?.tabs ?? []) {
+    expect(parseFloat(tab.paddingLeft), `/projects ${tab.key} horizontal padding`).toBeGreaterThanOrEqual(23);
   }
-
-  expect(
-    Math.abs((projects.activeTab?.rect.height ?? 0) - (projects.homeTab?.rect.height ?? 0)),
-    "projects active tab height matches inactive Home tab"
-  ).toBeLessThanOrEqual(1);
-  for (const tab of [projects.homeTab, projects.postsTab]) {
-    expect(
-      Math.abs((projects.activeTab?.rect.height ?? 0) - (tab?.rect.height ?? 0)),
-      "all menubar tabs share the same height"
-    ).toBeLessThanOrEqual(1);
-    expect(projects.activeTab?.paddingTop).toBe(tab?.paddingTop);
-    expect(projects.activeTab?.paddingBottom).toBe(tab?.paddingBottom);
-  }
-  expect(projects.tabsGap, "menubar gap at 1440px").toBeLessThanOrEqual(21);
-  expect(parseFloat(projects.activeTab?.paddingLeft ?? "0"), "active tab left padding at 1440px").toBeGreaterThanOrEqual(23);
-  expect(parseFloat(projects.homeTab?.paddingLeft ?? "0"), "inactive tab left padding at 1440px").toBeGreaterThanOrEqual(23);
-
-  expect(projects.homeTab?.backgroundColor).toBe("rgb(244, 210, 60)");
-  expect(projects.postsTab?.backgroundColor).toBe("rgb(67, 198, 172)");
-  expect(projects.body?.backgroundColor).toBe("rgb(255, 255, 255)");
-  expect(projects.main?.backgroundColor).toBe("rgb(255, 255, 255)");
-  expect(projects.main?.rect.top ?? -Infinity).toBeGreaterThanOrEqual((projects.band?.rect.bottom ?? Infinity) - 1);
+  expect(projects?.inactiveDyes.map((dye) => [dye.key, dye.fill]).sort()).toEqual([
+    ["home", "rgb(244, 210, 60)"],
+    ["posts", "rgb(67, 198, 172)"]
+  ]);
+  expect(projects?.band?.width, "band is full bleed").toBe(1440);
+  expect(projects?.band?.left, "band starts at left edge").toBe(0);
+  expect(projects?.bodyBackground).toBe("rgb(255, 255, 255)");
+  expect(projects?.mainBackground).toBe("rgb(255, 255, 255)");
 
   await page.goto("/posts");
-  const posts = await getGeometry(page);
-  expect(posts.activeTab).not.toBeNull();
-  expect(posts.band).not.toBeNull();
-  expect(posts.activeTab?.backgroundColor).toBe("rgb(67, 198, 172)");
-  expect(posts.band?.backgroundColor).toBe("rgb(67, 198, 172)");
-  expect(
-    Math.abs((posts.activeTab?.rect.height ?? 0) - (posts.homeTab?.rect.height ?? 0)),
-    "posts active tab height matches inactive Home tab"
-  ).toBeLessThanOrEqual(1);
-  for (const tab of [posts.homeTab, posts.projectsTab]) {
-    expect(
-      Math.abs((posts.activeTab?.rect.height ?? 0) - (tab?.rect.height ?? 0)),
-      "all menubar tabs share the same height"
-    ).toBeLessThanOrEqual(1);
-    expect(posts.activeTab?.paddingTop).toBe(tab?.paddingTop);
-    expect(posts.activeTab?.paddingBottom).toBe(tab?.paddingBottom);
-  }
-  expect(posts.tabsGap, "menubar gap at 1440px").toBeLessThanOrEqual(21);
-  expect(parseFloat(posts.activeTab?.paddingLeft ?? "0"), "active tab left padding at 1440px").toBeGreaterThanOrEqual(23);
-  expect(parseFloat(posts.homeTab?.paddingLeft ?? "0"), "inactive tab left padding at 1440px").toBeGreaterThanOrEqual(23);
-  expect(posts.homeTab?.backgroundColor).toBe("rgb(244, 210, 60)");
-  expect(posts.projectsTab?.backgroundColor).toBe("rgb(240, 106, 44)");
+  const posts = await readMenubar(page);
+  expectComputed(posts, "/posts");
+  expect(posts?.pageColour).toBe("#43c6ac");
+  expect(posts?.tabs.find((tab) => tab.active)?.text).toBe("Posts");
+
+  await page.goto("/");
+  const home = await readMenubar(page);
+  expectComputed(home, "/");
+  expect(home?.pageColour).toBe("#f4d23c");
 
   await page.goto("/tags/react");
-  const tags = await getGeometry(page);
-  expect(tags.activeTab).toBeNull();
-  expect(tags.band).not.toBeNull();
-  expect(tags.band?.backgroundColor).toBe("rgb(109, 190, 78)");
+  const tags = await readMenubar(page);
+  expectComputed(tags, "/tags/react");
+  expect(tags?.pageColour).toBe("#6dbe4e");
+  expect(tags?.tabs.some((tab) => tab.active), "no active tab on tags").toBe(false);
+  expect(tags?.activeDye, "no active dye on tags").toBeNull();
 
   await page.goto("/does-not-exist");
-  const notFound = await getGeometry(page);
-  expect(notFound.activeTab).toBeNull();
-  expect(notFound.band).not.toBeNull();
-  expect(notFound.band?.backgroundColor).toBe("rgb(59, 166, 221)");
+  const notFound = await readMenubar(page);
+  expectComputed(notFound, "/does-not-exist");
+  expect(notFound?.pageColour).toBe("#3ba6dd");
+  expect(notFound?.tabs.some((tab) => tab.active), "no active tab on 404").toBe(false);
 
   await page.goto("/projects");
   const button = page.locator("footer [data-theme-cycle]");
@@ -402,96 +424,94 @@ test("WEB-FRAME-008: merges the active tab into the coloured header band while k
   await button.click();
   await button.click();
   await expect(button).toHaveAttribute("aria-label", /Theme: Dark/);
-
-  const dark = await getGeometry(page);
-  expect(dark.activeTab).not.toBeNull();
-  expect(dark.band).not.toBeNull();
-  expect(dark.body).not.toBeNull();
-  expect(dark.activeTab?.backgroundColor).toBe("rgb(240, 106, 44)");
-  expect(dark.band?.backgroundColor).toBe("rgb(240, 106, 44)");
-  expect(dark.activeTab?.color).toBe("rgb(17, 17, 17)");
-  expect(dark.body?.backgroundColor).toBe("rgb(17, 17, 17)");
+  const dark = await readMenubar(page);
+  expectComputed(dark, "dark /projects");
+  expect(dark?.tabs.find((tab) => tab.active)?.color).toBe("rgb(17, 17, 17)");
+  expect(dark?.pageColour).toBe("#f06a2c");
+  expect(dark?.bodyBackground).toBe("rgb(17, 17, 17)");
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.locator('.menubar-tab[aria-current="page"]')).toBeVisible();
-  const homeTab = await page.evaluate(() => {
-    const active = document.querySelector('.menubar-tab[aria-current="page"]');
-    if (!(active instanceof HTMLElement)) return null;
-    const before = getComputedStyle(active, "::before");
+  const mobile = await readMenubar(page);
+  expectComputed(mobile, "mobile /");
+  expect(mobile?.gap, "menubar gap at 390px").toBeLessThanOrEqual(14);
+  const narrow = await page.evaluate(() => {
     const tabs = document.querySelector(".menubar-tabs");
-    const tabsStyle = tabs instanceof HTMLElement ? getComputedStyle(tabs) : null;
-    let gap = 0;
-    if (tabsStyle) {
-      for (const value of [tabsStyle.columnGap, tabsStyle.gap]) {
-        const parsed = parseFloat(value);
-        if (!Number.isNaN(parsed)) {
-          gap = parsed;
-          break;
-        }
-      }
-    }
-    const rect = active.getBoundingClientRect();
+    const active = document.querySelector<HTMLElement>(".menubar-tab[aria-current='page']");
+    if (!tabs || !active) return null;
     return {
-      left: rect.left,
-      right: rect.right,
-      width: rect.width,
-      height: rect.height,
-      paddingLeft: parseFloat(getComputedStyle(active).paddingLeft),
-      gap,
-      filletWidth: parseFloat(before.width),
+      tabsScrollWidth: tabs.scrollWidth,
+      tabsClientWidth: tabs.clientWidth,
+      activeLeft: active.getBoundingClientRect().left,
+      activeRight: active.getBoundingClientRect().right,
+      activePaddingLeft: parseFloat(getComputedStyle(active).paddingLeft),
       viewportWidth: window.innerWidth,
       documentScrollWidth: document.documentElement.scrollWidth
     };
   });
+  expect(narrow).not.toBeNull();
+  expect(narrow?.tabsScrollWidth ?? Infinity).toBeLessThanOrEqual(narrow?.tabsClientWidth ?? 0);
+  expect(narrow?.activeLeft ?? -Infinity).toBeGreaterThanOrEqual(0);
+  expect(narrow?.activeRight ?? Infinity).toBeLessThanOrEqual(narrow?.viewportWidth ?? 0);
+  expect(narrow?.activePaddingLeft ?? 0, "active tab left padding at 390px").toBeGreaterThanOrEqual(15);
+  expect(narrow?.documentScrollWidth ?? Infinity).toBeLessThanOrEqual(narrow?.viewportWidth ?? 0);
 
-  expect(homeTab).not.toBeNull();
-  expect(homeTab?.width ?? 0).toBeGreaterThan(0);
-  expect(homeTab?.height ?? 0).toBeGreaterThan(0);
-  expect(homeTab?.gap ?? Infinity, "menubar gap at 390px").toBeLessThanOrEqual(14);
-  expect(homeTab?.paddingLeft ?? 0, "active tab left padding at 390px").toBeGreaterThanOrEqual(15);
-  expect(homeTab?.left ?? -Infinity).toBeGreaterThanOrEqual((homeTab?.filletWidth ?? Infinity) - 1);
-  expect(homeTab?.right ?? Infinity).toBeLessThanOrEqual(homeTab?.viewportWidth ?? 0);
-  expect(homeTab?.documentScrollWidth ?? Infinity).toBeLessThanOrEqual(homeTab?.viewportWidth ?? 0);
-
-  await page.goto("/posts");
-  const postsRightTab = await page.evaluate(() => {
-    const active = document.querySelector('.menubar-tab[aria-current="page"]');
-    const tabs = Array.from(document.querySelectorAll(".menubar-tab"));
-    if (!(active instanceof HTMLElement)) return null;
-    const after = getComputedStyle(active, "::after");
-    const rect = active.getBoundingClientRect();
-    return {
-      text: active.textContent?.trim(),
-      rightmost: tabs.every((tab) => tab.getBoundingClientRect().right <= rect.right + 1),
-      right: rect.right,
-      filletWidth: parseFloat(after.width),
-      viewportWidth: window.innerWidth,
-      documentScrollWidth: document.documentElement.scrollWidth
-    };
-  });
-
-  expect(postsRightTab).not.toBeNull();
-  expect(postsRightTab?.text).toBe("Posts");
-  expect(postsRightTab?.rightmost).toBe(true);
-  expect(postsRightTab?.filletWidth ?? 0).toBeGreaterThan(0);
-  expect((postsRightTab?.right ?? Infinity) + (postsRightTab?.filletWidth ?? Infinity)).toBeLessThanOrEqual((postsRightTab?.viewportWidth ?? 0) + 1);
-  expect(postsRightTab?.documentScrollWidth ?? Infinity).toBeLessThanOrEqual(postsRightTab?.viewportWidth ?? 0);
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const header = document.querySelector<HTMLElement>("header.menubar");
+        const sheet = document.querySelector<SVGSVGElement>(".menubar-sheet");
+        if (!header || !sheet) return null;
+        const width = parseFloat(sheet.getAttribute("viewBox")?.split(/\s+/)[2] ?? "0");
+        return Math.abs(width - header.getBoundingClientRect().width);
+      })
+    )
+    .toBeLessThanOrEqual(1);
 
   await page.setViewportSize({ width: 320, height: 568 });
   for (const path of ["/", "/projects", "/posts"]) {
     await page.goto(path);
     const narrowTabs = await page.evaluate(() => {
       const tabs = document.querySelector(".menubar-tabs");
-      if (!(tabs instanceof HTMLElement)) return null;
-      return {
-        scrollWidth: tabs.scrollWidth,
-        clientWidth: tabs.clientWidth
-      };
+      if (!tabs) return null;
+      return { scrollWidth: tabs.scrollWidth, clientWidth: tabs.clientWidth };
     });
-
     expect(narrowTabs, `${path} at 320px`).not.toBeNull();
     expect(narrowTabs?.scrollWidth ?? Infinity, `${path} at 320px`).toBeLessThanOrEqual(narrowTabs?.clientWidth ?? 0);
+  }
+
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  try {
+    await plain.setViewportSize({ width: 390, height: 844 });
+    await plain.goto("/projects");
+    const fallback = await plain.evaluate(() => {
+      const header = document.querySelector<HTMLElement>("header.menubar");
+      const sheet = document.querySelector<SVGSVGElement>(".menubar-sheet");
+      const band = document.querySelector<HTMLElement>(".menubar-band");
+      const active = document.querySelector<HTMLElement>('.menubar-tab[aria-current="page"]');
+      const home = document.querySelector<HTMLElement>('.menubar-tab[data-tab-key="home"]');
+      const posts = document.querySelector<HTMLElement>('.menubar-tab[data-tab-key="posts"]');
+      if (!header || !sheet || !band || !active || !home || !posts) return null;
+      return {
+        sheetVisibility: getComputedStyle(sheet).visibility,
+        activeBackground: getComputedStyle(active).backgroundColor,
+        homeBackground: getComputedStyle(home).backgroundColor,
+        postsBackground: getComputedStyle(posts).backgroundColor,
+        bandBackground: getComputedStyle(band).backgroundColor,
+        activeText: active.textContent?.trim() ?? ""
+      };
+    });
+    expect(fallback).not.toBeNull();
+    expect(fallback?.sheetVisibility).toBe("hidden");
+    expect(fallback?.activeBackground).toBe("rgb(240, 106, 44)");
+    expect(fallback?.homeBackground).toBe("rgb(244, 210, 60)");
+    expect(fallback?.postsBackground).toBe("rgb(67, 198, 172)");
+    expect(fallback?.bandBackground).toBe("rgb(240, 106, 44)");
+    expect(fallback?.activeText).toBe("Projects");
+  } finally {
+    await context.close();
   }
 });
 
@@ -534,14 +554,12 @@ test("WEB-FRAME-010: centers content and aligns menubar tabs within the constrai
           poster.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(poster).paddingLeft);
       }
 
-      let contentLeft: number | null = null;
-      if (contentKind === "home") {
-        contentLeft = homePosterInnerLeft;
-      } else if (contentKind === "article") {
-        contentLeft = readBox(".article-header")?.left ?? null;
-      } else {
-        contentLeft = readBox(".page-title")?.left ?? null;
-      }
+      const contentLeft =
+        contentKind === "home"
+          ? homePosterInnerLeft
+          : contentKind === "article"
+            ? readBox(".article-header")?.left ?? null
+            : readBox(".page-title")?.left ?? null;
 
       const footerElement = document.querySelector<HTMLElement>(".site-footer");
       let footerInnerLeft: number | null = null;

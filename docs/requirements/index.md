@@ -8,20 +8,20 @@ An area is a visitor-facing part of the static Astro site with one purpose. `sit
 ## Areas
 | Area | File | Covers | Code folders | Depends on |
 |---|---|---|---|---|
-| site-frame | site-frame.md | Base layout metadata and document shell, centered content column and aligned chrome, global tab menubar, page-colour band geometry, footer contact block, theme cycle, shared visual tokens and palette, flat pictogram glyph primitives, route preservation, focus/selection/reduced-motion baseline and the 404 fallback | src/layouts/BaseLayout.astro, src/components/MenuBar.astro, src/components/SiteFooter.astro, src/components/Glyph.astro, src/pages/404.astro, src/styles/main.css, src/styles/site-chrome.css, src/styles/not-found.css, src/lib/pages.ts, src/lib/glyphs.ts, src/lib/site.ts, src/lib/contact.ts | None |
-| home-page | home-page.md | Homepage three-stanza prose, word-adjacent glyphs and restrained poster scale | src/pages/index.astro, src/components/Home.astro, src/components/Glyph.astro, src/lib/glyphs.ts, src/styles/home.css | site-frame |
+| site-frame | site-frame.md | Base layout metadata and document shell, centered content column and aligned chrome, global tab menubar over one compact felt-textured SVG sheet, page-colour band geometry, footer legal/RSS and theme controls, theme cycle, shared visual tokens and palette, flat pictogram glyph primitives, route preservation, focus/selection/reduced-motion baseline and the 404 fallback | src/layouts/BaseLayout.astro, src/components/MenuBar.astro, src/components/SiteFooter.astro, src/components/Glyph.astro, src/pages/404.astro, src/styles/main.css, src/styles/site-chrome.css, src/styles/not-found.css, src/lib/pages.ts, src/lib/glyphs.ts, src/lib/site.ts, public/felt-fibres.svg | None |
+| home-page | home-page.md | Homepage three-stanza prose, word-adjacent glyphs, stitched leather contact card with six external links and restrained poster scale | src/pages/index.astro, src/components/Home.astro, src/components/Glyph.astro, src/components/ContactIcon.astro, src/components/StitchBorder.astro, src/lib/glyphs.ts, src/lib/contact.ts, src/lib/contact-icons.ts, src/lib/leather.ts, src/lib/rng.ts, src/scripts/home-contact.ts, src/styles/home.css, public/leather-pore.webp | site-frame |
 | content-pages | content-pages.md | Project, post and tag indexes with purposeful glyphs, centered article pages and shared row/article styles | src/pages/projects/, src/pages/posts/, src/pages/tags/, src/components/ProjectList.astro, src/components/PostList.astro, src/components/TagList.astro, src/components/Glyph.astro, src/content.config.ts, src/content/projects, src/styles/link-list.css, src/styles/article.css, src/styles/project.css | site-frame |
 
 ## Requirements by area
 ### site-frame (site-frame.md)
 - WEB-FRAME-001 · Shared visual tokens and display typography · must do · implemented
 - WEB-FRAME-002 · Global tab menubar · must do · implemented
-- WEB-FRAME-003 · Shared footer with contact anchor · must do · implemented
+- WEB-FRAME-003 · Shared footer with legal, RSS and theme control · must do · implemented
 - WEB-FRAME-004 · Theme cycle and persistence · must do · implemented
 - WEB-FRAME-005 · Route, content and SEO preservation · must do · implemented
 - WEB-FRAME-006 · 404 page with lost-page glyph · must do · implemented
 - WEB-FRAME-007 · Focus, selection and reduced-motion baseline · how well · implemented
-- WEB-FRAME-008 · Page colours, tab-to-band geometry and tab sizing · must do · implemented
+- WEB-FRAME-008 · Page colours, SVG felt sheet and tab sizing · must do · implemented
 - WEB-FRAME-009 · Shared pictogram glyph library · must do · implemented
 - WEB-FRAME-010 · Centered content column and aligned chrome · must do · implemented
 
@@ -30,6 +30,7 @@ An area is a visitor-facing part of the static Astro site with one purpose. `sit
 - WEB-HOME-002 · Word-adjacent glyphs · must do · implemented
 - WEB-HOME-003 · Static homepage without shuffle · must do · implemented
 - WEB-HOME-004 · Restrained responsive poster fit · how well · implemented
+- WEB-HOME-005 · Homepage contact card · must do · implemented
 
 ### content-pages (content-pages.md)
 - WEB-CONTENT-001 · Projects index · must do · implemented
@@ -42,9 +43,9 @@ An area is a visitor-facing part of the static Astro site with one purpose. `sit
 ## Links
 - WEB-FRAME-001 related to WEB-FRAME-008, WEB-FRAME-009 — shared tokens, palette and glyph helper classes.
 - WEB-FRAME-002 needs WEB-FRAME-008 — the menubar tabs rely on page colours and active-tab geometry.
-- WEB-FRAME-003 related to WEB-FRAME-010 — footer content shares the centered content column.
+- WEB-FRAME-003 related to WEB-FRAME-010, WEB-HOME-005 — footer shares the centered column and does not duplicate homepage contact links.
 - WEB-FRAME-006 needs WEB-FRAME-009 — the 404 fallback renders the shared lost-page glyph.
-- WEB-FRAME-007 limits WEB-FRAME-001, WEB-FRAME-002, WEB-FRAME-003, WEB-FRAME-004, WEB-FRAME-005, WEB-FRAME-006, WEB-FRAME-008, WEB-FRAME-009, WEB-FRAME-010, WEB-HOME-001, WEB-HOME-002, WEB-HOME-003, WEB-HOME-004, WEB-CONTENT-001, WEB-CONTENT-002, WEB-CONTENT-003, WEB-CONTENT-004, WEB-CONTENT-005, WEB-CONTENT-006 — focus, selection and reduced-motion rules apply across shared chrome and page content.
+- WEB-FRAME-007 limits WEB-FRAME-001, WEB-FRAME-002, WEB-FRAME-003, WEB-FRAME-004, WEB-FRAME-005, WEB-FRAME-006, WEB-FRAME-008, WEB-FRAME-009, WEB-FRAME-010, WEB-HOME-001, WEB-HOME-002, WEB-HOME-003, WEB-HOME-004, WEB-HOME-005, WEB-CONTENT-001, WEB-CONTENT-002, WEB-CONTENT-003, WEB-CONTENT-004, WEB-CONTENT-005, WEB-CONTENT-006 — focus, selection and reduced-motion rules apply across shared chrome and page content.
 - WEB-FRAME-008 needs WEB-FRAME-001, WEB-FRAME-002, related to WEB-FRAME-010 — tab colours and band geometry build on shared tokens and menubar structure and align with the centered chrome.
 - WEB-FRAME-009 related to WEB-FRAME-001 — glyph fill and stroke classes consume the palette tokens.
 - WEB-FRAME-010 needs WEB-FRAME-001, WEB-FRAME-002, related to WEB-CONTENT-006, WEB-HOME-004 — centered content column and aligned chrome use shared tokens and menubar structure and frame the inner pages and homepage.
@@ -52,6 +53,7 @@ An area is a visitor-facing part of the static Astro site with one purpose. `sit
 - WEB-HOME-002 needs WEB-FRAME-009, related to WEB-HOME-004 — word-adjacent glyphs come from the shared glyph library and must fit narrow viewports.
 - WEB-HOME-003 related to WEB-FRAME-003 — no shuffle control or prop appears in the footer or layout.
 - WEB-HOME-004 related to WEB-HOME-002, WEB-FRAME-010 — responsive checks cover the word-adjacent glyph spans within the centered content column.
+- WEB-HOME-005 related to WEB-HOME-001, WEB-FRAME-003 — the stitched leather contact card ends the homepage poster while the footer keeps legal, RSS and theme controls.
 - WEB-CONTENT-001 needs WEB-FRAME-009 — project rows render glyphs from the shared glyph library.
 - WEB-CONTENT-002 needs WEB-FRAME-009 — post rows render the shared note glyph.
 - WEB-CONTENT-003 related to WEB-CONTENT-004, WEB-FRAME-010 — project detail shares article styles with posts, starts its title directly in the centered column and does not render a detail glyph.

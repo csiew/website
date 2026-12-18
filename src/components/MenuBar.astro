@@ -7,43 +7,8 @@ interface Props {
 
 const { page } = Astro.props;
 const meta = PAGE_META[page];
-const activeKey = meta.activeTab ?? "none";
 const inactiveTabs = MENU_TABS.filter((tab) => tab.key !== meta.activeTab);
 
-// Fallback geometry (reference layout at 900px wide); the inline script below
-// re-measures the real tab/bar boxes on load and on resize and rebuilds these
-// paths and the viewBox in actual pixels.
-const FALLBACK_SILHOUETTE =
-  "M0 72 L0 56 L60 56 C70 56 82 48 82 36 L82 30 A18 18 0 0 1 100 12 L149 12 A18 18 0 0 1 167 30 L167 36 C167 48 164.5 50 171.5 50 C178.5 50 176 48 176 36 L176 30 A18 18 0 0 1 194 12 L263 12 A18 18 0 0 1 281 30 L281 36 C281 48 278.5 50 285.5 50 C292.5 50 290 48 290 36 L290 30 A18 18 0 0 1 308 12 L354 12 A18 18 0 0 1 372 30 L372 36 C372 48 382 56 394 56 L900 56 L900 72 Z";
-const FALLBACK_DYES_ACTIVE: Record<string, string> = {
-  home: "M60 72 L60 56 C70 56 82 48 82 36 L82 30 A18 18 0 0 1 100 12 L149 12 A18 18 0 0 1 167 30 L167 36 C167 48 164.5 50 171.5 50 L171.5 72 Z",
-  projects:
-    "M171.5 72 L171.5 50 C178.5 50 176 48 176 36 L176 30 A18 18 0 0 1 194 12 L263 12 A18 18 0 0 1 281 30 L281 36 C281 48 278.5 50 285.5 50 L285.5 72 Z",
-  posts:
-    "M285.5 72 L285.5 50 C292.5 50 290 48 290 36 L290 30 A18 18 0 0 1 308 12 L354 12 A18 18 0 0 1 372 30 L372 36 C372 48 384 56 394 56 L394 72 Z"
-};
-const FALLBACK_DYES_INACTIVE: Record<string, string> = {
-  home: "M60 56 L60 56 C70 56 82 48 82 36 L82 30 A18 18 0 0 1 100 12 L149 12 A18 18 0 0 1 167 30 L167 36 C167 48 164.5 50 171.5 50 L171.5 56 Z",
-  projects:
-    "M171.5 56 L171.5 50 C178.5 50 176 48 176 36 L176 30 A18 18 0 0 1 194 12 L263 12 A18 18 0 0 1 281 30 L281 36 C281 48 278.5 50 285.5 50 L285.5 56 Z",
-  posts:
-    "M285.5 56 L285.5 50 C292.5 50 290 48 290 36 L290 30 A18 18 0 0 1 308 12 L354 12 A18 18 0 0 1 372 30 L372 36 C372 48 384 56 394 56 L394 56 Z"
-};
-const FALLBACK_ACTIVE_STITCH: Record<string, string> = {
-  home: "M5 67 L5 61 L65 61 C73 61 87 47 87 36 L87 30 A13 13 0 0 1 100 17 L149 17 A13 13 0 0 1 162 30 L162 36 C162 47 164.5 61 171.5 61 L895 61 L895 67 Z",
-  projects:
-    "M5 67 L5 61 L171.5 61 C178.5 61 181 47 181 36 L181 30 A13 13 0 0 1 194 17 L263 17 A13 13 0 0 1 276 30 L276 36 C276 47 278.5 61 285.5 61 L895 61 L895 67 Z",
-  posts:
-    "M5 67 L5 61 L285.5 61 C292.5 61 295 47 295 36 L295 30 A13 13 0 0 1 308 17 L354 17 A13 13 0 0 1 367 30 L367 36 C367 47 381 61 389 61 L895 61 L895 67 Z",
-  none: "M5 67 L5 61 L895 61 L895 67 Z"
-};
-const FALLBACK_LOOPS: Record<string, string> = {
-  home: "M65 51 L171.5 51 L171.5 55 C164.5 55 162 47 162 36 L162 30 A13 13 0 0 0 149 17 L100 17 A13 13 0 0 0 87 30 L87 36 C87 47 73 51 65 51 Z",
-  projects:
-    "M171.5 55 L171.5 51 L285.5 51 L285.5 55 C278.5 55 276 47 276 36 L276 30 A13 13 0 0 0 263 17 L194 17 A13 13 0 0 0 181 30 L181 36 C181 47 178.5 55 171.5 55 Z",
-  posts:
-    "M285.5 55 L285.5 51 L389 51 C386 51 367 47 367 36 L367 30 A13 13 0 0 0 354 17 L308 17 A13 13 0 0 0 295 30 L295 36 C295 47 292.5 55 285.5 55 Z"
-};
 ---
 
 <header class="menubar" style={`--page-colour:${meta.colour}`}>
@@ -79,19 +44,19 @@ const FALLBACK_LOOPS: Record<string, string> = {
         <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
       <clipPath id="sheet-clip">
-        <path data-sheet-clip d={FALLBACK_SILHOUETTE}/>
+        <path data-sheet-clip/>
       </clipPath>
     </defs>
     <g clip-path="url(#sheet-clip)" filter="url(#sheet-fuzz)">
       <rect width="100%" height="100%" style="fill:var(--page-colour)"/>
       {meta.activeTab && (
-        <path data-dye-active d={FALLBACK_DYES_ACTIVE[meta.activeTab]} style="fill:var(--page-colour)"/>
+        <path data-dye-active style="fill:var(--page-colour)"/>
       )}
-      <path data-sheet-stitch-active-shadow d={FALLBACK_ACTIVE_STITCH[activeKey]} fill="none" stroke="#000000" stroke-opacity="0.16" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" transform="translate(0.8 1)"/>
-      <path data-sheet-stitch-active-highlight d={FALLBACK_ACTIVE_STITCH[activeKey]} fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" transform="translate(-0.6 -0.6)"/>
-      <path data-sheet-stitch-active d={FALLBACK_ACTIVE_STITCH[activeKey]} fill="none" stroke="#2a1c0e" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round"/>
+      <path data-sheet-stitch-active-shadow fill="none" stroke="#000000" stroke-opacity="0.16" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" transform="translate(0.8 1)"/>
+      <path data-sheet-stitch-active-highlight fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" transform="translate(-0.6 -0.6)"/>
+      <path data-sheet-stitch-active fill="none" stroke="#2a1c0e" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round"/>
       {inactiveTabs.map((tab) => (
-        <path data-dye-inactive={tab.key} d={FALLBACK_DYES_INACTIVE[tab.key]} style={`fill:${tab.colour}`}/>
+        <path data-dye-inactive={tab.key} style={`fill:${tab.colour}`}/>
       ))}
       <rect width="100%" height="100%" fill="#000000" filter="url(#sheet-grain-coarse)" opacity="0.5" style="mix-blend-mode:soft-light"/>
       <rect width="100%" height="100%" fill="#000000" filter="url(#sheet-grain-fine)" opacity="0.4" style="mix-blend-mode:soft-light"/>
@@ -99,9 +64,9 @@ const FALLBACK_LOOPS: Record<string, string> = {
       <rect width="100%" height="100%" fill="url(#sheet-light)"/>
       {inactiveTabs.map((tab) => (
         <>
-          <path data-sheet-stitch-tab={tab.key} data-stitch-kind="shadow" d={FALLBACK_LOOPS[tab.key]} fill="none" stroke="#000000" stroke-opacity="0.16" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" transform="translate(0.8 1)"/>
-          <path data-sheet-stitch-tab={tab.key} data-stitch-kind="highlight" d={FALLBACK_LOOPS[tab.key]} fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" transform="translate(-0.6 -0.6)"/>
-          <path data-sheet-stitch-tab={tab.key} data-stitch-kind="main" d={FALLBACK_LOOPS[tab.key]} fill="none" stroke="#2a1c0e" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round"/>
+          <path data-sheet-stitch-tab={tab.key} data-stitch-kind="shadow" fill="none" stroke="#000000" stroke-opacity="0.16" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" transform="translate(0.8 1)"/>
+          <path data-sheet-stitch-tab={tab.key} data-stitch-kind="highlight" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" transform="translate(-0.6 -0.6)"/>
+          <path data-sheet-stitch-tab={tab.key} data-stitch-kind="main" fill="none" stroke="#2a1c0e" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round"/>
         </>
       ))}
     </g>
@@ -260,8 +225,10 @@ const FALLBACK_LOOPS: Record<string, string> = {
           const idx = tabs.findIndex((t) => t.dataset.tabKey === key);
           if (idx < 0) return;
           if (!loops.has(key)) loops.set(key, loopFor(idx));
-          el.setAttribute("d", loops.get(key));
+          el.setAttribute("d", loops.get(key) ?? "");
         });
+        svg.dataset.ready = "true";
+        header.dataset.menubarReady = "true";
       }
       build();
       window.addEventListener("resize", build);

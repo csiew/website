@@ -1,20 +1,20 @@
 # Home page
 
-Purpose: Present the homepage as the three-stanza prose introduction with word-adjacent glyphs and restrained type scale.
-Covers: Homepage copy, `Home` component structure, hidden page heading, six word-adjacent pictogram glyphs, static rendering without shuffle, no-JavaScript behaviour and restrained responsive poster fit.
-Does not cover: Global menubar, page band, footer contact/theme, shared glyph definitions and routes/metadata (site-frame); project, post and tag pages (content-pages).
-Code: src/pages/index.astro, src/components/Home.astro, src/components/Glyph.astro, src/lib/glyphs.ts, src/styles/home.css
+Purpose: Present the homepage as the three-stanza prose introduction with word-adjacent glyphs, a stitched leather contact card and restrained type scale.
+Covers: Homepage copy, `Home` component structure, hidden page heading, six word-adjacent pictogram glyphs, the stitched leather contact card with six external links and accessible labels, static rendering without shuffle, no-JavaScript behaviour and restrained responsive poster fit.
+Does not cover: Global menubar, page band, footer legal/theme controls, shared glyph definitions and routes/metadata (site-frame); project, post and tag pages (content-pages).
+Code: src/pages/index.astro, src/components/Home.astro, src/components/Glyph.astro, src/components/ContactIcon.astro, src/components/StitchBorder.astro, src/lib/glyphs.ts, src/lib/contact.ts, src/lib/contact-icons.ts, src/lib/leather.ts, src/lib/rng.ts, src/scripts/home-contact.ts, src/styles/home.css, public/leather-pore.webp
 Depends on: site-frame
 
 ## Requirements
 
 ### WEB-HOME-001 — Three-stanza prose homepage
 - Type: must do · Status: implemented · Priority: P0
-- Statement: `/` renders `Home` inside `BaseLayout` with `page="home"` and `flushMain`. The poster has exactly three `.home-stanza` sections using the approved flowing copy, a visually hidden `h1` naming the page, and no About component, outline, giant navigation stanza, links inside the poster or client script.
+- Statement: `/` renders `Home` inside `BaseLayout` with `page="home"` and `flushMain`. The poster has exactly three `.home-stanza` sections using the approved flowing copy, a visually hidden `h1` naming the page, and the contact card section (WEB-HOME-005), and loads one bundled decorative contact-card script module; no About component, outline, giant navigation stanza or shuffle script appears.
 - Why: The old homepage blurb and choppy chapter fragments were stale under the global tab menubar; three prose stanzas are easier to read and keep navigation in the menubar.
 - Code: src/pages/index.astro, src/components/Home.astro, src/styles/home.css
 - Tests: tests/home/home.test.ts, tests/home/home.e2e.ts
-- Links: needs WEB-FRAME-002
+- Links: needs WEB-FRAME-002, related to WEB-HOME-005
 
 ### WEB-HOME-002 — Word-adjacent glyphs
 - Type: must do · Status: implemented · Priority: P0
@@ -26,9 +26,9 @@ Depends on: site-frame
 
 ### WEB-HOME-003 — Static homepage without shuffle
 - Type: must do · Status: implemented · Priority: P0
-- Statement: The homepage renders glyphs statically with no `home-shapes.ts` script, no `<script>` in `Home.astro`, no `data-shapes` attributes, no random re-deal, no `showShuffle` prop and no footer shuffle button. Clicking poster text never changes glyph placement or DOM structure, and the page reads identically with JavaScript disabled.
-- Why: The user rejected copying Geoform's random shape interaction; glyphs are meaningful content accents rather than a toy.
-- Code: src/components/Home.astro, src/layouts/BaseLayout.astro, src/components/SiteFooter.astro
+- Statement: The homepage renders glyphs statically with no `home-shapes.ts` script, no `data-shapes` attributes, no random re-deal, no `showShuffle` prop and no shuffle button. `Home.astro` loads one bundled module `src/scripts/home-contact.ts` that only draws decorative SVG stitch and cord paths for the contact card; clicking poster text never changes glyph placement or DOM structure, and the prose, glyphs and contact link labels read the same with JavaScript disabled.
+- Why: The user rejected copying Geoform's random shape interaction; glyphs are meaningful content accents rather than a toy, and the contact-card script only decorates the card surface.
+- Code: src/components/Home.astro, src/scripts/home-contact.ts, src/layouts/BaseLayout.astro, src/components/SiteFooter.astro
 - Tests: tests/home/home.test.ts, tests/home/home.e2e.ts
 - Links: related to WEB-FRAME-003
 
@@ -39,3 +39,11 @@ Depends on: site-frame
 - Code: src/styles/home.css, src/components/Home.astro
 - Tests: tests/home/home.e2e.ts
 - Links: related to WEB-HOME-002, WEB-FRAME-010
+
+### WEB-HOME-005 — Homepage contact card
+- Type: must do · Status: implemented · Priority: P0
+- Statement: `Home.astro` ends the poster with `section#contact.home-contact-card` labelled by an `h2#home-contact-title` reading `Contact`, rendering all six `CONTACT_LINKS` as external anchors with `target="_blank"`, `rel="noreferrer"` and `aria-label="<title> (external link)"`, each with its matching `ContactIcon` and `StitchBorder` plus `leatherVars` custom properties; the card and tiles share one compact `/leather-pore.webp` grain texture, every label keeps at least 4.5:1 contrast against its patch colour, and JS-disabled users still see all six links. `SiteFooter` does not duplicate these links.
+- Why: Contact links belong with the homepage introduction as a tactile stitched leather card without bloating the asset payload or failing contrast requirements.
+- Code: src/components/Home.astro, src/components/ContactIcon.astro, src/components/StitchBorder.astro, src/lib/contact.ts, src/lib/contact-icons.ts, src/lib/leather.ts, src/scripts/home-contact.ts, src/styles/home.css, public/leather-pore.webp
+- Tests: tests/home/home.test.ts, tests/home/home.e2e.ts
+- Links: related to WEB-FRAME-003, WEB-HOME-001

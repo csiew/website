@@ -10,8 +10,9 @@ const { name, class: className } = Astro.props;
 const icon = CONTACT_ICONS[name];
 const slug = name.toLowerCase();
 const isCord = icon.kind === "cord";
-const cordPaths = isCord && "cord" in icon ? [...icon.cord] : [];
-const dotPath = isCord && "dot" in icon ? icon.dot : undefined;
+const d = "d" in icon ? icon.d : "";
+const cordPaths = "cord" in icon ? [...icon.cord] : [];
+const dotPath = "dot" in icon ? icon.dot : undefined;
 const cordW = 3.8;
 const thread = "#e9dcc0";
 const isThreads = name === "Threads";
@@ -95,7 +96,7 @@ const row = 0.88;
           <feDisplacementMap in="SourceGraphic" in2="n" scale="0.3" xChannelSelector="R" yChannelSelector="G"/>
         </filter>
         <clipPath id={clipId}>
-          <path d={icon.d}/>
+          <path d={d}/>
         </clipPath>
       </>
     )}
@@ -126,14 +127,14 @@ const row = 0.88;
     </>
   ) : (
     <>
-      <path d={icon.d} fill="#241608" fill-opacity="0.30" transform="translate(0.12 0.55)" filter={`url(#${blurId})`}/>
-      <path d={icon.d} fill={thread}/>
+      <path d={d} fill="#241608" fill-opacity="0.30" transform="translate(0.12 0.55)" filter={`url(#${blurId})`}/>
+      <path d={d} fill={thread}/>
       <g clip-path={`url(#${clipId})`}>
         <g filter={`url(#${wobbleId})`}>
-          <path d={icon.d} fill={`url(#${satinId})`}/>
+          <path d={d} fill={`url(#${satinId})`}/>
         </g>
-        <path d={icon.d} fill={`url(#${formId})`}/>
-        <path d={icon.d} fill="none" stroke={`url(#${edgeId})`} stroke-width="1.4"/>
+        <path d={d} fill={`url(#${formId})`}/>
+        <path d={d} fill="none" stroke={`url(#${edgeId})`} stroke-width="1.4"/>
       </g>
     </>
   )}
