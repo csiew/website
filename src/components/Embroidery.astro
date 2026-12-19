@@ -1,0 +1,81 @@
+---
+import EmbroideryDefs from "./EmbroideryDefs.astro";
+import { THREAD_UNDERLAY, embroideryIds } from "../lib/craft/embroidery/palette";
+import { EMBROIDERY_SILHOUETTE, embroideryLayerSpec } from "../lib/craft/embroidery/render";
+import type { EmbroideryArtwork, EmbroideryStitches } from "../lib/craft/embroidery/types";
+
+interface Props {
+  artwork: EmbroideryArtwork;
+  stitches: EmbroideryStitches;
+  prefix: string;
+  class?: string;
+  dataAttributes?: Record<string, string>;
+}
+
+const {
+  artwork,
+  stitches,
+  prefix,
+  class: className,
+  dataAttributes = {}
+} = Astro.props;
+
+const { silhouette } = artwork;
+const viewBox = `0 0 ${artwork.view.width} ${artwork.view.height}`;
+const ids = embroideryIds(prefix);
+const layer = embroideryLayerSpec(stitches);
+const {
+  castColor,
+  castOpacity,
+  fillCastOffset,
+  cordCastOffset,
+  labelCastOffset,
+  iconUnderlayScale,
+  labelUnderlayScale,
+  cordStrokeWidth
+} = EMBROIDERY_SILHOUETTE;
+const [labelCastX, labelCastY] = labelCastOffset.split(" ").map(Number);
+const iconUnderlayWidth = stitches.width * iconUnderlayScale;
+const labelUnderlayWidth = stitches.width * labelUnderlayScale;
+---
+
+<svg class:list={[className]} {...dataAttributes} viewBox={viewBox} aria-hidden="true" focusable="false">
+  <defs>
+    <EmbroideryDefs prefix={prefix}/>
+  </defs>
+  {silhouette.kind === "fill" && (
+    <>
+      <path d={silhouette.d} fill={castColor} fill-opacity={castOpacity} transform={`translate(${fillCastOffset})`} filter={`url(#${ids.blur})`}/>
+      <path d={silhouette.d} fill={THREAD_UNDERLAY} stroke={THREAD_UNDERLAY} stroke-width={iconUnderlayWidth} stroke-linejoin="round"/>
+    </>
+  )}
+  {silhouette.kind === "cord" && (
+    <>
+      {silhouette.paths.map((path) => (
+        <path d={path} fill="none" stroke={castColor} stroke-opacity={castOpacity} stroke-width={cordStrokeWidth} stroke-linecap="round" stroke-linejoin="round" transform={`translate(${cordCastOffset})`} filter={`url(#${ids.blur})`}/>
+      ))}
+      {silhouette.dot && (
+        <circle cx={silhouette.dot.cx} cy={silhouette.dot.cy} r={silhouette.dot.r} fill={castColor} fill-opacity={castOpacity} transform={`translate(${cordCastOffset})`} filter={`url(#${ids.blur})`}/>
+      )}
+      {silhouette.paths.map((path) => (
+        <path d={path} fill="none" stroke={THREAD_UNDERLAY} stroke-width={cordStrokeWidth + iconUnderlayWidth} stroke-linecap="round" stroke-linejoin="round"/>
+      ))}
+      {silhouette.dot && (
+        <circle cx={silhouette.dot.cx} cy={silhouette.dot.cy} r={silhouette.dot.r} fill={THREAD_UNDERLAY} stroke={THREAD_UNDERLAY} stroke-width={iconUnderlayWidth} stroke-linejoin="round"/>
+      )}
+    </>
+  )}
+  {silhouette.kind === "text" && (
+    <>
+      <text x={silhouette.x + labelCastX} y={silhouette.y + labelCastY} text-anchor="middle" font-size={silhouette.fontSize} fill={castColor} fill-opacity={castOpacity} filter={`url(#${ids.blur})`}>{silhouette.text}</text>
+      <text x={silhouette.x} y={silhouette.y} text-anchor="middle" font-size={silhouette.fontSize} fill={THREAD_UNDERLAY} stroke={THREAD_UNDERLAY} stroke-width={labelUnderlayWidth} stroke-linejoin="round">{silhouette.text}</text>
+    </>
+  )}
+  <g class="embroidery-stitches" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path class="embroidery-shadow" d={layer.allStitches} stroke={layer.shadow.color} stroke-opacity={layer.shadow.opacity} stroke-width={layer.shadow.width} transform={`translate(${layer.shadow.offset})`}/>
+    {layer.tones.map((tone) => (
+      <path class="embroidery-thread" d={tone.d} stroke={tone.color} stroke-width={stitches.width}/>
+    ))}
+    <path class="embroidery-highlight" d={layer.allStitches} stroke={layer.highlight.color} stroke-opacity={layer.highlight.opacity} stroke-width={layer.highlight.width} transform={`translate(${layer.highlight.offset})`}/>
+  </g>
+</svg>

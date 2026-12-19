@@ -1,4 +1,6 @@
 ---
+import { STITCH_BORDER_LAYERS } from "../lib/craft/stitching";
+
 interface Props {
   inset?: number;
   seed?: number;
@@ -8,18 +10,25 @@ interface Props {
 const { inset = 8, seed = 1, class: className } = Astro.props;
 const softId = `stitch-soft-${seed}`;
 ---
-<svg class:list={["home-contact-stitch", className]} data-stitch data-inset={inset} data-seed={seed} aria-hidden="true" focusable="false">
+<svg
+  class:list={["home-contact-stitch", "stitch-border", className]}
+  data-stitch
+  data-inset={inset}
+  data-seed={seed}
+  aria-hidden="true"
+  focusable="false"
+>
   <defs>
     <filter id={softId} x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="0.6"/>
+      <feGaussianBlur stdDeviation="0.6" />
     </filter>
   </defs>
-  <path class="stitch-dimples" filter={`url(#${softId})`}/>
-  <path class="stitch-pucker-dark" filter={`url(#${softId})`}/>
-  <path class="stitch-pucker-light" filter={`url(#${softId})`}/>
-  <path class="stitch-shadow" filter={`url(#${softId})`} transform="translate(0.25 0.75)"/>
-  <path class="stitch-holes"/>
-  <path class="stitch-base"/>
-  <path class="stitch-speckles"/>
-  <path class="stitch-highlight" transform="translate(-0.25 -0.35)"/>
+  {STITCH_BORDER_LAYERS.map((layer) => (
+    <path
+      class={layer.className}
+      data-stitch-layer={layer.id}
+      filter={layer.filter ? `url(#${softId})` : undefined}
+      transform={layer.transform}
+    />
+  ))}
 </svg>

@@ -1,0 +1,66 @@
+.stitch-border {
+  --thread: color-mix(in srgb, var(--patch, #8a6f4d) 45%, #59422c);
+  --thread-hole: color-mix(in srgb, var(--thread) 35%, #1e0f05);
+  --thread-shadow: color-mix(in srgb, var(--thread) 55%, #2a1608);
+  --thread-light: color-mix(in srgb, var(--thread) 50%, #fff3da);
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.stitch-border path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stitch-border .stitch-dimples {
+  stroke: var(--thread-hole);
+  stroke-width: 2.4;
+  opacity: 0.20;
+}
+
+.stitch-border .stitch-pucker-dark {
+  stroke: var(--thread-hole);
+  stroke-width: 1.4;
+  opacity: 0.08;
+}
+
+.stitch-border .stitch-pucker-light {
+  stroke: var(--thread-light);
+  stroke-width: 1.4;
+  opacity: 0.09;
+}
+
+.stitch-border .stitch-shadow {
+  stroke: var(--thread-shadow);
+  stroke-width: 1.8;
+  opacity: 0.38;
+}
+
+.stitch-border .stitch-holes {
+  stroke: var(--thread-hole);
+  stroke-width: 1.2;
+  opacity: 0.62;
+}
+
+.stitch-border .stitch-base {
+  stroke: var(--thread);
+  stroke-width: 1.6;
+}
+
+.stitch-border .stitch-speckles {
+  stroke: color-mix(in srgb, #fff5df 68%, var(--thread));
+  stroke-width: 0.5;
+  opacity: 0.55;
+}
+
+.stitch-border .stitch-highlight {
+  stroke: var(--thread-light);
+  stroke-width: 0.55;
+  opacity: 0.62;
+}

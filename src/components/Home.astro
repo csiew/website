@@ -3,10 +3,10 @@ import ContactIcon from "./ContactIcon.astro";
 import StitchBorder from "./StitchBorder.astro";
 import StitchedLabel from "./StitchedLabel.astro";
 import { CONTACT_LINKS } from "../lib/contact";
-import { leatherVars } from "../lib/leather";
+import { LEATHER_TILES, leatherSurfaceVars } from "../lib/craft/textures";
 import Glyph from "./Glyph.astro";
 
-const cardLeather = leatherVars(1, { card: true });
+const cardLeather = leatherSurfaceVars({ kind: "card" });
 ---
 
 <article class="home-poster" data-home-poster aria-labelledby="home-heading">
@@ -20,12 +20,12 @@ const cardLeather = leatherVars(1, { card: true });
   <section class="home-stanza">
     <p>I grew up in sunny <span class="home-key"><Glyph name="penang-island" class="home-glyph" />Penang</span>, Malaysia, and now call Melbourne home. This site is where I <span class="home-key"><Glyph name="archive" class="home-glyph" />collect</span> what I've built and what I've learned along the way.</p>
   </section>
-  <section id="contact" class="home-contact-card" aria-labelledby="home-contact-title" style={cardLeather}>
+  <section id="contact" class="home-contact-card leather-piece leather-piece--card" aria-labelledby="home-contact-title" style={cardLeather}>
     <StitchBorder inset={8} seed={1} />
     <h2 id="home-contact-title" class="home-contact-card-title">Contact</h2>
     <ul class="home-contact-links">
       {CONTACT_LINKS.map((link, index) => {
-        const seed = index + 2;
+        const seed = LEATHER_TILES[index].recipe.seed;
         return (
           <li>
             <a
@@ -33,7 +33,8 @@ const cardLeather = leatherVars(1, { card: true });
               target="_blank"
               rel="noreferrer"
               aria-label={`${link.title} (external link)`}
-              style={leatherVars(seed)}
+              class="leather-piece leather-piece--tile"
+              style={leatherSurfaceVars({ kind: "tile", index })}
             >
               <StitchBorder inset={8} seed={seed} />
               <ContactIcon name={link.title} class="home-contact-icon" />

@@ -272,6 +272,9 @@ describe("site frame requirements", () => {
     const pages = read("src/lib/pages.ts");
     const chrome = read("src/styles/site-chrome.css");
     const menuBar = read("src/components/MenuBar.astro");
+    const feltDefs = read("src/components/FeltDefs.astro");
+    const craftMenubar = read("src/lib/craft/chrome/menubar.ts");
+    const menubarScript = read("src/scripts/menubar.ts");
     const feltFile = resolve(root, "public/felt-fibres.svg");
     const felt = read("public/felt-fibres.svg");
 
@@ -299,22 +302,159 @@ describe("site frame requirements", () => {
       expect(pageKeyUnion, key).toMatch(new RegExp(`["']${key}["']`));
     }
 
+    expect(existsSync(resolve(root, "src/components/FeltDefs.astro")), "FeltDefs.astro exists").toBe(true);
+    expect(
+      existsSync(resolve(root, "src/lib/craft/chrome/menubar.ts")),
+      "craft/chrome/menubar.ts exists"
+    ).toBe(true);
+    expect(existsSync(resolve(root, "src/scripts/menubar.ts")), "scripts/menubar.ts exists").toBe(true);
+
     for (const snippet of [
       "MENU_TABS.map",
       "data-menubar-sheet",
       "data-dye-active",
       "data-dye-inactive",
-      "data-sheet-stitch-active",
       "data-sheet-stitch-tab",
       'aria-current={meta.activeTab === tab.key ? "page" : undefined}',
       "style={`--tab-colour:${tab.colour}`}",
       "style={`--page-colour:${meta.colour}`}",
-      'href="/felt-fibres.svg"',
-      "header.dataset.menubarReady",
-      "svg.dataset.ready"
+      "MENUBAR_STITCH_LAYERS",
+      "MENUBAR_STITCH_WIDTH",
+      "MENUBAR_STITCH_DASH",
+      'preserveAspectRatio="none"',
+      'aria-hidden="true"',
+      'focusable="false"'
     ]) {
       expect(menuBar, snippet).toContain(snippet);
     }
+
+    expect(menuBar, "MenuBar.astro root SVG keeps the menubar-sheet class").toMatch(
+      /class\s*=\s*["'][^"']*\bmenubar-sheet\b[^"']*["']/
+    );
+    expect(menuBar, "MenuBar.astro imports FeltDefs").toMatch(
+      /import\s+FeltDefs\s+from\s+["'][^"']*FeltDefs\.astro["']/
+    );
+    expect(menuBar, "MenuBar.astro renders FeltDefs").toMatch(/<FeltDefs\b/);
+    expect(menuBar, "MenuBar.astro loads the menubar binder").toMatch(
+      /import\s+["']\.\.\/scripts\/menubar(?:\.ts)?["']/
+    );
+    expect(menuBar, "MenuBar.astro has no inline script").not.toContain("is:inline");
+    expect(menuBar, "pattern definitions moved to FeltDefs.astro").not.toContain("<pattern");
+    expect(menuBar, "MenuBar.astro reads each stitch descriptor's activeAttribute").toMatch(
+      /layer\.activeAttribute|layer\[["']activeAttribute["']\]/
+    );
+    expect(menuBar, "MenuBar.astro emits the active stitch attribute dynamically").toMatch(
+      /\[\s*layer(?:\.activeAttribute|\[["']activeAttribute["']\])\s*\]/
+    );
+    expect(menuBar, "MenuBar.astro has no activeStitchData helper").not.toContain(
+      "activeStitchData"
+    );
+    expect(menuBar, "MenuBar.astro does not hardcode active stitch attributes in a switch").not.toMatch(
+      /case\s+["']data-sheet-stitch-active/
+    );
+
+    for (const activeAttribute of [
+      "data-sheet-stitch-active-shadow",
+      "data-sheet-stitch-active-highlight",
+      "data-sheet-stitch-active"
+    ]) {
+      expect(craftMenubar, `craft/chrome/menubar.ts defines ${activeAttribute}`).toContain(
+        activeAttribute
+      );
+    }
+
+    expect(feltDefs, "FeltDefs.astro supports an optional prefix default").toMatch(
+      /prefix\s*=\s*["']{2}/
+    );
+    for (const snippet of [
+      "<pattern",
+      "<linearGradient",
+      'href="/felt-fibres.svg"',
+      "feTurbulence",
+      'baseFrequency="0.012 0.018"',
+      'baseFrequency="0.9"',
+      'baseFrequency="0.35"',
+      'seed="5"',
+      'seed="3"',
+      'seed="7"'
+    ]) {
+      expect(feltDefs, `FeltDefs.astro contains ${snippet}`).toContain(snippet);
+    }
+    for (const idName of [
+      "felt-fibres",
+      "sheet-light",
+      "sheet-grain-coarse",
+      "sheet-grain-fine",
+      "sheet-fuzz"
+    ]) {
+      expect(feltDefs, `FeltDefs.astro defines id ${idName}`).toMatch(
+        new RegExp(`["']${idName}["']`)
+      );
+    }
+    expect(feltDefs, "FeltDefs.astro does not render a clipPath").not.toMatch(/<clipPath\b/);
+
+    for (const exportName of [
+      "MENUBAR_STITCH_LAYERS",
+      "MENUBAR_STITCH_WIDTH",
+      "MENUBAR_STITCH_DASH",
+      "MENUBAR_FLARE",
+      "MENUBAR_LIFT",
+      "MENUBAR_STITCH_INSET"
+    ]) {
+      expect(craftMenubar, `craft/chrome/menubar.ts exports ${exportName}`).toMatch(
+        new RegExp(`export\\s+const\\s+${exportName}\\b`)
+      );
+    }
+    expect(craftMenubar, "craft/chrome/menubar.ts exports buildMenubarSheetGeometry").toMatch(
+      /export\s+(?:function|const)\s+buildMenubarSheetGeometry\b/
+    );
+    for (const typeName of ["MenubarTabInput", "MenubarSheetInput", "MenubarSheetGeometry"]) {
+      expect(craftMenubar, `craft/chrome/menubar.ts exports type ${typeName}`).toMatch(
+        new RegExp(`export\\s+type\\s+${typeName}\\b`)
+      );
+    }
+    for (const domName of ["document", "window", "querySelector"]) {
+      expect(craftMenubar, `craft/chrome/menubar.ts is pure (no ${domName})`).not.toMatch(
+        new RegExp(`\\b${domName}\\b`)
+      );
+    }
+    expect(craftMenubar, "craft/chrome/menubar.ts contains cusp geometry").toMatch(/cusps?/i);
+    expect(craftMenubar, "craft/chrome/menubar.ts keeps cusp height").toContain("bandTop - 6");
+    expect(craftMenubar, "craft/chrome/menubar.ts contains tab outline geometry").toMatch(
+      /tabOutline|tab[- ]outline/i
+    );
+
+    expect(menubarScript, "scripts/menubar.ts imports buildMenubarSheetGeometry").toMatch(
+      /import\s*\{[^}]*\bbuildMenubarSheetGeometry\b[^}]*\}\s*from\s*["']\.\.\/lib\/craft\/chrome\/menubar["']/s
+    );
+    expect(menubarScript, "scripts/menubar.ts calls buildMenubarSheetGeometry").toContain(
+      "buildMenubarSheetGeometry("
+    );
+    for (const snippet of [
+      "header.dataset.menubarReady",
+      "svg.dataset.ready",
+      "[data-menubar-sheet]",
+      ".menubar-tab",
+      ".menubar-band",
+      "getBoundingClientRect",
+      "getComputedStyle",
+      "aria-current",
+      "[data-sheet-clip]",
+      "[data-dye-active]",
+      "[data-dye-inactive]",
+      "[data-sheet-stitch-tab]",
+      "[data-sheet-stitch-active]",
+      "[data-sheet-stitch-active-shadow]",
+      "[data-sheet-stitch-active-highlight]"
+    ]) {
+      expect(menubarScript, `scripts/menubar.ts contains ${snippet}`).toContain(snippet);
+    }
+    expect(menubarScript, "scripts/menubar.ts listens for resize").toMatch(
+      /window\.addEventListener\(\s*["']resize["']/
+    );
+    expect(menubarScript, "scripts/menubar.ts rebuilds when fonts are ready").toMatch(
+      /document\.fonts\?\.ready/
+    );
 
     for (const snippet of [
       ".menubar-sheet",

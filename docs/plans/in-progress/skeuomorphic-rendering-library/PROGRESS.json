@@ -1,0 +1,86 @@
+{
+  "slug": "skeuomorphic-rendering-library",
+  "status": "complete",
+  "summary": "Consolidate stitching, machine embroidery, leather/felt textures and menubar sheet rendering into shared recipe-driven craft libraries while preserving visuals, accessibility, DOM contracts and no-JavaScript behaviour.",
+  "phases": [
+    {
+      "number": 1,
+      "title": "Foundation, shared RNG, palette and embroidery renderer",
+      "status": "complete",
+      "dependsOn": [],
+      "doc": "01-foundation-and-embroidery-renderer.md"
+    },
+    {
+      "number": 2,
+      "title": "Embroidery digitizer, artwork and thin generator",
+      "status": "complete",
+      "dependsOn": [1],
+      "doc": "02-embroidery-digitizer-and-generator.md"
+    },
+    {
+      "number": 3,
+      "title": "Procedural textures, leather library and surface CSS",
+      "status": "complete",
+      "dependsOn": [1],
+      "doc": "03-textures-and-leather-surfaces.md"
+    },
+    {
+      "number": 4,
+      "title": "Running-stitch library and StitchBorder",
+      "status": "complete",
+      "dependsOn": [1],
+      "doc": "04-running-stitch-library.md"
+    },
+    {
+      "number": 5,
+      "title": "Menubar sheet geometry and felt definitions",
+      "status": "complete",
+      "dependsOn": [1, 4],
+      "doc": "05-menubar-geometry-and-felt.md"
+    },
+    {
+      "number": 6,
+      "title": "Requirements consolidation, cleanup and verification",
+      "status": "complete",
+      "dependsOn": [1, 2, 3, 4, 5],
+      "doc": "06-requirements-and-verification.md"
+    }
+  ],
+  "log": [
+    {
+      "date": "2026-12-19",
+      "phase": 0,
+      "note": "Plan written"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 1,
+      "note": "Completed foundation, shared RNG/palette, Embroidery renderer, wrappers; checks and visual review clean"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 2,
+      "note": "Completed embroidery digitizer, typed recipes/artwork/registries, circle dot, thin generator; stitch data parity and visual review clean"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 3,
+      "note": "Completed procedural texture/leather library, thin generator, shared surfaces.css and Home wiring; WebP byte parity and visual review clean"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 4,
+      "note": "Completed running-stitch library, layer descriptor, StitchBorder binder and shared stitching.css; rendered path and visual parity clean"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 5,
+      "note": "Completed pure menubar geometry, FeltDefs and thin DOM binder; geometry/DOM/visual parity clean"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 6,
+      "note": "Finalized WEB-FRAME-011 and requirement docs, added architecture test, full verification/visual parity and review clean"
+    }
+  ]
+}

@@ -38,53 +38,16 @@
 }
 
 .home-contact-card {
-  --rim: #c89558;
-  --leather-texture: url("/leather-card.webp");
-  position: relative;
-  isolation: isolate;
   width: min(100%, 34rem);
   margin: clamp(2.75rem, 6vw, 4rem) auto 0;
   padding: clamp(1.35rem, 3vw, 2rem) clamp(1.25rem, 3.5vw, 2.25rem);
   color: #211d15;
-  background-color: #e9cda0;
-  background-image: var(--leather-texture);
-  background-size: cover;
-  background-position: var(--leather-pos, 50% 46%);
-  background-repeat: no-repeat;
-  border: 0;
-  border-radius: 0.58rem 0.48rem 0.54rem 0.62rem / 0.5rem 0.58rem 0.62rem 0.52rem;
-  box-shadow:
-    inset 1px 1px 0 rgba(255, 250, 235, 0.4),
-    inset -2px -2px 2px rgba(66, 39, 17, 0.42),
-    inset 0 0 0 1.5px color-mix(in srgb, var(--rim) 70%, #4d3018),
-    inset 0 0 0 3px color-mix(in srgb, var(--rim) 70%, #d8b17a),
-    inset 0 0 26px rgba(82, 47, 17, 0.17),
-    1px 2px 0 color-mix(in srgb, var(--rim) 55%, #4a2d16),
-    2px 4px 0 color-mix(in srgb, var(--rim) 38%, #2f1b0c),
-    2px 5px 3px rgba(40, 23, 8, 0.4),
-    0 10px 18px rgba(52, 33, 14, 0.22),
-    0 22px 38px rgba(52, 33, 14, 0.18);
   transform: rotate(-1.5deg);
   font-family: var(--font-body);
   font-size: 1rem;
   font-weight: 400;
   letter-spacing: normal;
   line-height: 1.4;
-}
-
-.home-contact-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  background-image:
-    radial-gradient(ellipse 68% 56% at 22% 16%, rgba(255, 247, 224, 0.22), rgba(255, 247, 224, 0) 60%),
-    linear-gradient(126deg, rgba(255, 247, 224, 0.11) 0%, rgba(255, 247, 224, 0) 34%, rgba(44, 24, 8, 0.06) 64%, rgba(36, 19, 6, 0.2) 100%);
-  box-shadow:
-    inset 0 0 24px rgba(82, 46, 16, 0.14),
-    inset 1px 1px 0 rgba(255, 250, 234, 0.26);
-  pointer-events: none;
 }
 
 .home-contact-card-title {
@@ -119,14 +82,10 @@
 }
 
 .home-contact-links li {
-  --patch: #a2693f;
-  --rim: #70492a;
   padding: 0;
 }
 
 .home-contact-links a {
-  position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -138,42 +97,8 @@
   font-weight: 600;
   text-align: center;
   text-decoration: none;
-  background-color: var(--patch, #a2693f);
-  background-image: var(--leather-texture, none);
-  background-size: cover;
-  background-position: var(--leather-pos, 50% 50%);
-  background-repeat: no-repeat;
-  border: 0;
-  border-radius: var(--tile-radius, 0.55rem);
   transform: rotate(var(--tile-tilt, 0deg));
-  box-shadow:
-    inset 1px 1px 0 rgba(255, 236, 202, 0.3),
-    inset -2px -2px 2px rgba(35, 18, 6, 0.42),
-    inset 0 0 0 1.5px color-mix(in srgb, var(--rim) 72%, #3a2210),
-    inset 0 0 0 3px color-mix(in srgb, var(--rim) 62%, #b07a47),
-    inset 0 0 18px rgba(40, 21, 7, 0.2),
-    0.5px 1px 0 rgba(255, 230, 190, 0.12),
-    1px 2px 0 color-mix(in srgb, var(--rim) 55%, #3e2513),
-    2px 3px 0 color-mix(in srgb, var(--rim) 36%, #2c190b),
-    2px 4px 2px rgba(28, 14, 4, 0.42),
-    0 1px 1px rgba(24, 12, 4, 0.45),
-    0 7px 12px rgba(45, 26, 10, 0.24);
   transition: filter var(--transition), transform var(--transition);
-}
-
-.home-contact-links a::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  background-image:
-    radial-gradient(ellipse 72% 58% at 22% 16%, rgba(255, 241, 212, 0.24), rgba(255, 241, 212, 0) 56%),
-    linear-gradient(130deg, rgba(255, 240, 208, 0.12) 0%, rgba(255, 240, 208, 0.02) 30%, rgba(32, 16, 5, 0.05) 58%, rgba(22, 11, 3, 0.28) 100%);
-  box-shadow:
-    inset 0 0 16px rgba(30, 15, 5, 0.24),
-    inset 1px 1px 0 rgba(255, 242, 214, 0.2);
-  pointer-events: none;
 }
 
 .home-contact-links a:hover {
@@ -187,75 +112,8 @@
   outline-offset: 2px;
 }
 
-.home-contact-stitch {
-  --thread: color-mix(in srgb, var(--patch, #8a6f4d) 45%, #59422c);
-  --thread-hole: color-mix(in srgb, var(--thread) 35%, #1e0f05);
-  --thread-shadow: color-mix(in srgb, var(--thread) 55%, #2a1608);
-  --thread-light: color-mix(in srgb, var(--thread) 50%, #fff3da);
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.home-contact-stitch path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .home-contact-card > .home-contact-stitch {
   --thread: color-mix(in srgb, #e9cda0 35%, #5c3f23);
-}
-
-.home-contact-stitch .stitch-dimples {
-  stroke: var(--thread-hole);
-  stroke-width: 2.4;
-  opacity: 0.20;
-}
-
-.home-contact-stitch .stitch-pucker-dark {
-  stroke: var(--thread-hole);
-  stroke-width: 1.4;
-  opacity: 0.08;
-}
-
-.home-contact-stitch .stitch-pucker-light {
-  stroke: var(--thread-light);
-  stroke-width: 1.4;
-  opacity: 0.09;
-}
-
-.home-contact-stitch .stitch-shadow {
-  stroke: var(--thread-shadow);
-  stroke-width: 1.8;
-  opacity: 0.38;
-}
-
-.home-contact-stitch .stitch-holes {
-  stroke: var(--thread-hole);
-  stroke-width: 1.2;
-  opacity: 0.62;
-}
-
-.home-contact-stitch .stitch-base {
-  stroke: var(--thread);
-  stroke-width: 1.6;
-}
-
-.home-contact-stitch .stitch-speckles {
-  stroke: color-mix(in srgb, #fff5df 68%, var(--thread));
-  stroke-width: 0.5;
-  opacity: 0.55;
-}
-
-.home-contact-stitch .stitch-highlight {
-  stroke: var(--thread-light);
-  stroke-width: 0.55;
-  opacity: 0.62;
 }
 
 

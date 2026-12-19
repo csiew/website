@@ -1,8 +1,8 @@
 ---
-import EmbroideryDefs from "./EmbroideryDefs.astro";
-import { CONTACT_ICONS, type ContactIconName } from "../lib/contact-icons";
+import Embroidery from "./Embroidery.astro";
+import type { ContactIconName } from "../lib/contact-icons";
 import { ICON_STITCHES } from "../lib/embroidery-stitches";
-import { embroideryIds, THREAD_HIGHLIGHT, THREAD_SHADOW, THREAD_UNDERLAY } from "../lib/embroidery";
+import { contactIconArtwork } from "../lib/craft/embroidery/artwork";
 
 interface Props {
   name: ContactIconName;
@@ -10,45 +10,15 @@ interface Props {
 }
 
 const { name, class: className } = Astro.props;
-const icon = CONTACT_ICONS[name];
-const data = ICON_STITCHES[name];
-const slug = name.toLowerCase();
-const prefix = `icon-${slug}`;
-const ids = embroideryIds(prefix);
-const isCord = icon.kind === "cord";
-const d = "d" in icon ? icon.d : "";
-const cordPaths = "cord" in icon ? [...icon.cord] : [];
-const dotPath = "dot" in icon ? icon.dot : undefined;
-const cordW = 3.8;
-const underlayWidth = data.width * 0.62;
-const allStitches = data.tones.map((tone) => tone.d).join("");
+const artwork = contactIconArtwork(name);
+const stitches = ICON_STITCHES[name];
+const prefix = `icon-${name.toLowerCase()}`;
 ---
-<svg class:list={["contact-icon", className]} data-contact-icon={name} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-  <defs>
-    <EmbroideryDefs prefix={prefix}/>
-  </defs>
-  {isCord ? (
-    <>
-      {cordPaths.map((path) => (
-        <path d={path} fill="none" stroke="#241608" stroke-opacity="0.30" stroke-width={cordW} stroke-linecap="round" stroke-linejoin="round" transform="translate(0.1 0.55)" filter={`url(#${ids.blur})`}/>
-      ))}
-      {dotPath && <path d={dotPath} fill="#241608" fill-opacity="0.30" transform="translate(0.1 0.55)" filter={`url(#${ids.blur})`}/>}
-      {cordPaths.map((path) => (
-        <path d={path} fill="none" stroke={THREAD_UNDERLAY} stroke-width={cordW + underlayWidth} stroke-linecap="round" stroke-linejoin="round"/>
-      ))}
-      {dotPath && <path d={dotPath} fill={THREAD_UNDERLAY} stroke={THREAD_UNDERLAY} stroke-width={underlayWidth} stroke-linejoin="round"/>}
-    </>
-  ) : (
-    <>
-      <path d={d} fill="#241608" fill-opacity="0.30" transform="translate(0.12 0.55)" filter={`url(#${ids.blur})`}/>
-      <path d={d} fill={THREAD_UNDERLAY} stroke={THREAD_UNDERLAY} stroke-width={underlayWidth} stroke-linejoin="round"/>
-    </>
-  )}
-  <g class="embroidery-stitches" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path class="embroidery-shadow" d={allStitches} stroke={THREAD_SHADOW} stroke-opacity="0.38" stroke-width={data.width * 0.85} transform="translate(0.16 0.22)"/>
-    {data.tones.map((tone) => (
-      <path class="embroidery-thread" d={tone.d} stroke={tone.color} stroke-width={data.width}/>
-    ))}
-    <path class="embroidery-highlight" d={allStitches} stroke={THREAD_HIGHLIGHT} stroke-opacity="0.65" stroke-width={data.width * 0.34} transform="translate(-0.14 -0.19)"/>
-  </g>
-</svg>
+
+<Embroidery
+  artwork={artwork}
+  stitches={stitches}
+  prefix={prefix}
+  class={["contact-icon", className].filter(Boolean).join(" ")}
+  dataAttributes={{ "data-contact-icon": name }}
+/>
