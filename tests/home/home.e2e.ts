@@ -396,8 +396,9 @@ test("WEB-HOME-004: fits the poster without horizontal overflow from 320px to 19
   }
 });
 
-test("WEB-HOME-005: renders the stitched leather contact card with six embroidered external links", async ({ page, browser }) => {
+test("WEB-HOME-005: renders the hybrid leather contact card with digitally embroidered external links", async ({ page, browser }) => {
   const contactNames = ["LinkedIn", "GitHub", "Mastodon", "Bluesky", "Threads", "Instagram"];
+  const threadPalette = ["#b69f78", "#c7b28b", "#d8c4a1", "#e9dcc0", "#f6ebd6", "#fff9ed"];
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await waitForGlyphs(page);
@@ -411,7 +412,7 @@ test("WEB-HOME-005: renders the stitched leather contact card with six embroider
   await expect(card.locator("[data-stitch]")).toHaveCount(7);
   await expect(card.locator("a[target='_blank']")).toHaveCount(6);
 
-  for (const name of contactNames) {
+  for (const [index, name] of contactNames.entries()) {
     const link = card.getByRole("link", { name: `${name} (external link)` });
     await expect(link).toHaveCount(1);
     await expect(link).toHaveAttribute("target", "_blank");
@@ -421,51 +422,74 @@ test("WEB-HOME-005: renders the stitched leather contact card with six embroider
     await expect(label).toHaveCount(1);
     await expect(label).toHaveAttribute("data-contact-label", name);
     await expect(link).toContainText(name);
-    const grain = await link.evaluate((element) => getComputedStyle(element).getPropertyValue("--grain"));
-    expect(grain).toContain("/leather-pore.webp");
+    const texture = await link.evaluate((element) => getComputedStyle(element).getPropertyValue("--leather-texture"));
+    expect(texture, `${name} tile texture`).toContain(`/leather-tile-${index + 2}.webp`);
+    const backgroundImage = await link.evaluate((element) => getComputedStyle(element).backgroundImage);
+    expect(backgroundImage, `${name} tile background`).toContain(`/leather-tile-${index + 2}.webp`);
+    const backgroundSize = await link.evaluate((element) => getComputedStyle(element).backgroundSize);
+    expect(backgroundSize, `${name} tile background size`).toBe("cover");
   }
 
-  const cardGrain = await card.evaluate((element) => getComputedStyle(element).getPropertyValue("--grain"));
-  expect(cardGrain).toContain("/leather-pore.webp");
-  await expect(page.locator('[data-contact-icon="Instagram"] [data-cord-wrap]')).toHaveCount(1);
+  const cardTexture = await card.evaluate((element) => getComputedStyle(element).getPropertyValue("--leather-texture"));
+  expect(cardTexture, "card leather texture").toContain("/leather-card.webp");
+  const cardBackground = await card.evaluate((element) => getComputedStyle(element).backgroundImage);
+  expect(cardBackground, "card leather background").toContain("/leather-card.webp");
+  await expect(page.locator('[data-contact-icon="Instagram"] [data-cord-wrap]')).toHaveCount(0);
 
   const tileColours = await card.locator(".home-contact-links a").evaluateAll((links) =>
-    links.map((link) => ({
-      backgroundColor: getComputedStyle(link).backgroundColor,
-      patch: getComputedStyle(link).getPropertyValue("--patch").trim(),
-      rim: getComputedStyle(link).getPropertyValue("--rim").trim()
-    }))
+    links.map((link, index) => {
+      const style = getComputedStyle(link);
+      return {
+        index,
+        backgroundColor: style.backgroundColor,
+        patch: style.getPropertyValue("--patch").trim(),
+        rim: style.getPropertyValue("--rim").trim(),
+        texture: style.getPropertyValue("--leather-texture").trim(),
+        radius: style.getPropertyValue("--tile-radius").trim(),
+        tilt: style.getPropertyValue("--tile-tilt").trim(),
+        transform: style.transform
+      };
+    })
   );
   expect(tileColours, "six contact tiles").toHaveLength(6);
   for (const tile of tileColours) {
-    expect(tile.backgroundColor, "natural tan leather tile").toBe("rgb(162, 105, 63)");
-    expect(tile.patch, "tan leather patch token").toBe("#a2693f");
-    expect(tile.rim, "darker leather rim token").toBe("#70492a");
+    expect(tile.backgroundColor, `tile ${tile.index} natural tan leather`).toBe("rgb(162, 105, 63)");
+    expect(tile.patch, `tile ${tile.index} tan patch token`).toBe("#a2693f");
+    expect(tile.rim, `tile ${tile.index} darker rim token`).toBe("#70492a");
+    expect(tile.texture, `tile ${tile.index} seeded leather texture`).toContain(`/leather-tile-${tile.index + 2}.webp`);
+    expect(tile.radius, `tile ${tile.index} hand-cut corner radii`).toContain("/");
+    expect(tile.tilt, `tile ${tile.index} slight tilt`).toMatch(/deg$/);
+    expect(tile.transform, `tile ${tile.index} rotated transform`).not.toBe("none");
   }
+  expect(new Set(tileColours.map((tile) => tile.radius)).size, "uneven hand-cut corners").toBeGreaterThan(1);
+  expect(new Set(tileColours.map((tile) => tile.tilt)).size, "varied tile tilts").toBeGreaterThan(1);
 
   const labels = await card.locator(".home-contact-label").evaluateAll((elements) =>
     elements.map((element) => {
       const svg = element as SVGSVGElement;
       const texts = [...svg.querySelectorAll("text")];
-      const visibleTexts = texts.filter((node) => !node.closest("clipPath"));
-      const base = visibleTexts.find((node) => getComputedStyle(node).fill === "rgb(233, 220, 192)");
-      const pattern = svg.querySelector("pattern");
+      const underlay = texts.find((node) => getComputedStyle(node).fill === "rgb(179, 157, 119)");
+      const shadowText = texts.find((node) => getComputedStyle(node).fill === "rgb(36, 22, 8)");
+      const threadPaths = [...svg.querySelectorAll<SVGPathElement>(".embroidery-thread")];
+      const shadowPath = svg.querySelector<SVGPathElement>(".embroidery-shadow");
+      const highlightPath = svg.querySelector<SVGPathElement>(".embroidery-highlight");
       const rect = svg.getBoundingClientRect();
+      const allStitches = threadPaths.map((path) => path.getAttribute("d") ?? "").join("");
       return {
         name: svg.getAttribute("data-contact-label") ?? "",
         viewBox: svg.getAttribute("viewBox") ?? "",
-        text: base?.textContent ?? "",
-        fill: base ? getComputedStyle(base).fill : "",
-        font: base ? getComputedStyle(base).fontFamily : "",
-        weight: base ? getComputedStyle(base).fontWeight : "",
-        patternTransform: pattern?.getAttribute("patternTransform") ?? "",
-        patternWidth: pattern?.getAttribute("width") ?? "",
-        patternHeight: pattern?.getAttribute("height") ?? "",
-        patternUnits: pattern?.getAttribute("patternUnits") ?? "",
-        satin: visibleTexts.some((node) => (node.getAttribute("fill") ?? "").includes("embroidery-satin-")),
-        form: visibleTexts.some((node) => (node.getAttribute("fill") ?? "").includes("embroidery-form-")),
-        edge: visibleTexts.some((node) => (node.getAttribute("stroke") ?? "").includes("embroidery-edge-")),
-        clipped: [...svg.querySelectorAll("g")].some((group) => (group.getAttribute("clip-path") ?? "").includes("embroidery-clip-")),
+        text: underlay?.textContent ?? "",
+        underlayFill: underlay ? getComputedStyle(underlay).fill : "",
+        shadowFill: shadowText ? getComputedStyle(shadowText).fill : "",
+        font: underlay ? getComputedStyle(underlay).fontFamily : "",
+        weight: underlay ? getComputedStyle(underlay).fontWeight : "",
+        tones: threadPaths.map((path) => (path.getAttribute("stroke") ?? "").toLowerCase()),
+        widths: threadPaths.map((path) => path.getAttribute("stroke-width") ?? ""),
+        stitches: (allStitches.match(/M/g) ?? []).length,
+        shadow: Boolean(shadowPath),
+        highlight: Boolean(highlightPath),
+        hasPattern: Boolean(svg.querySelector("pattern")),
+        hasClip: Boolean(svg.querySelector("clipPath")),
         width: rect.width,
         height: rect.height
       };
@@ -475,21 +499,73 @@ test("WEB-HOME-005: renders the stitched leather contact card with six embroider
   expect(labels.map((label) => label.name)).toEqual(contactNames);
   for (const label of labels) {
     expect(label.text, `${label.name} label text`).toBe(label.name);
-    expect(label.fill, `${label.name} thread colour`).toBe("rgb(233, 220, 192)");
+    expect(label.underlayFill, `${label.name} thread underlay`).toBe("rgb(179, 157, 119)");
+    expect(label.shadowFill, `${label.name} cast shadow`).toBe("rgb(36, 22, 8)");
     expect(label.font, `${label.name} display font`).toContain("Inter Tight");
     expect(label.weight, `${label.name} display weight`).toBe("800");
     expect(label.viewBox, `${label.name} label box`).toBe("0 0 42 9.2");
-    expect(label.patternTransform, `${label.name} satin angle`).toBe("rotate(-25)");
-    expect(label.patternWidth, `${label.name} satin width`).toBe("5.2");
-    expect(label.patternHeight, `${label.name} satin height`).toBe("3.52");
-    expect(label.patternUnits, `${label.name} satin units`).toBe("userSpaceOnUse");
-    expect(label.satin, `${label.name} satin texture`).toBe(true);
-    expect(label.form, `${label.name} form shading`).toBe(true);
-    expect(label.edge, `${label.name} edge shading`).toBe(true);
-    expect(label.clipped, `${label.name} clipped embroidery`).toBe(true);
+    expect(label.tones.length, `${label.name} angle sheen groups`).toBeGreaterThanOrEqual(2);
+    for (const tone of label.tones) {
+      expect(threadPalette, `${label.name} thread tone`).toContain(tone);
+    }
+    expect(new Set(label.widths).size, `${label.name} one thread width`).toBe(1);
+    expect(label.stitches, `${label.name} individual satin stitches`).toBeGreaterThan(80);
+    expect(label.shadow, `${label.name} thread shadow layer`).toBe(true);
+    expect(label.highlight, `${label.name} thread highlight layer`).toBe(true);
+    expect(label.hasPattern, `${label.name} no pattern fill`).toBe(false);
+    expect(label.hasClip, `${label.name} no vector mask clip`).toBe(false);
     expect(label.width, `${label.name} rendered width`).toBeGreaterThan(80);
     expect(label.height, `${label.name} rendered height`).toBeGreaterThan(18);
   }
+
+  const icons = await card.locator(".contact-icon").evaluateAll((elements) =>
+    elements.map((element) => {
+      const svg = element as SVGSVGElement;
+      const threadPaths = [...svg.querySelectorAll<SVGPathElement>(".embroidery-thread")];
+      const rect = svg.getBoundingClientRect();
+      const allStitches = threadPaths.map((path) => path.getAttribute("d") ?? "").join("");
+      const tones = threadPaths.map((path) => (path.getAttribute("stroke") ?? "").toLowerCase());
+      const underlay = [...svg.querySelectorAll<SVGPathElement>("path")].some((path) => {
+        const style = getComputedStyle(path);
+        return style.fill === "rgb(179, 157, 119)" || style.stroke === "rgb(179, 157, 119)";
+      });
+      return {
+        name: svg.getAttribute("data-contact-icon") ?? "",
+        tones,
+        widths: threadPaths.map((path) => path.getAttribute("stroke-width") ?? ""),
+        stitches: (allStitches.match(/M/g) ?? []).length,
+        shadow: Boolean(svg.querySelector(".embroidery-shadow")),
+        highlight: Boolean(svg.querySelector(".embroidery-highlight")),
+        underlay,
+        hasPattern: Boolean(svg.querySelector("pattern")),
+        hasClip: Boolean(svg.querySelector("clipPath")),
+        width: rect.width,
+        height: rect.height
+      };
+    })
+  );
+  expect(icons.map((item) => item.name)).toEqual(contactNames);
+  const usedTones = new Set<string>();
+  for (const item of icons) {
+    expect(item.tones.length, `${item.name} angle sheen groups`).toBeGreaterThanOrEqual(2);
+    for (const tone of item.tones) {
+      expect(threadPalette, `${item.name} thread tone`).toContain(tone);
+      usedTones.add(tone);
+    }
+    expect(new Set(item.widths).size, `${item.name} one thread width`).toBe(1);
+    expect(item.stitches, `${item.name} individual stitches`).toBeGreaterThan(80);
+    expect(item.shadow, `${item.name} thread shadow layer`).toBe(true);
+    expect(item.highlight, `${item.name} thread highlight layer`).toBe(true);
+    expect(item.underlay, `${item.name} underlay silhouette`).toBe(true);
+    expect(item.hasPattern, `${item.name} no pattern fill`).toBe(false);
+    expect(item.hasClip, `${item.name} no vector mask clip`).toBe(false);
+    expect(item.width, `${item.name} rendered width`).toBeGreaterThan(40);
+    expect(item.height, `${item.name} rendered height`).toBeGreaterThan(40);
+  }
+  for (const label of labels) {
+    for (const tone of label.tones) usedTones.add(tone);
+  }
+  expect(usedTones.size, "shared sheen palette across icons and labels").toBeGreaterThanOrEqual(4);
 
   await page.goto("/projects");
   await expect(page.locator("#contact")).toHaveCount(0);
@@ -501,6 +577,7 @@ test("WEB-HOME-005: renders the stitched leather contact card with six embroider
     await expect(plain.locator("#contact.home-contact-card")).toBeVisible();
     await expect(plain.locator("#contact.home-contact-card a")).toHaveCount(6);
     await expect(plain.locator(".home-contact-label")).toHaveCount(6);
+    await expect(plain.locator(".home-contact-card .embroidery-thread").first()).toBeAttached();
     for (const name of contactNames) {
       await expect(plain.locator("#contact").getByRole("link", { name: `${name} (external link)` })).toHaveCount(1);
       await expect(plain.locator(`.home-contact-label[data-contact-label="${name}"]`)).toHaveCount(1);

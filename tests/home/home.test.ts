@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { ICON_STITCHES, LABEL_STITCHES } from "../../src/lib/embroidery-stitches";
 
 const root = resolve(import.meta.dirname, "../..");
 const read = (path: string) => {
@@ -224,7 +225,7 @@ describe("home page requirements", () => {
     expect(home).not.toContain("data-shape-shuffle");
     expect(contactScript, "contact-card script exists").not.toBe("");
     expect(contactScript, "contact-card script draws stitch paths").toContain("data-stitch");
-    expect(contactScript, "contact-card script draws cord wraps").toContain("data-cord-wrap");
+    expect(contactScript, "contact-card script no longer draws cord wraps").not.toContain("data-cord-wrap");
     expect(contactScript, "contact-card script is decorative only").not.toMatch(
       /shuffle|localStorage|sessionStorage|home-shapes/i
     );
@@ -241,7 +242,7 @@ describe("home page requirements", () => {
     }
   });
 
-  it("WEB-HOME-005: renders the stitched leather contact card with six embroidered external links", () => {
+  it("WEB-HOME-005: renders the hybrid leather contact card with digitally embroidered external links", () => {
     const home = read("src/components/Home.astro");
     const homeCss = read("src/styles/home.css");
     const icons = read("src/lib/contact-icons.ts");
@@ -250,7 +251,10 @@ describe("home page requirements", () => {
     const embroidery = read("src/lib/embroidery.ts");
     const embroideryDefs = read("src/components/EmbroideryDefs.astro");
     const leather = read("src/lib/leather.ts");
+    const leatherGenerator = read("scripts/generate-leather-textures.mjs");
+    const embroideryGenerator = read("scripts/generate-embroidery.mjs");
     const contactNames = ["LinkedIn", "GitHub", "Mastodon", "Bluesky", "Threads", "Instagram"];
+    const threadPalette = ["#b69f78", "#c7b28b", "#d8c4a1", "#e9dcc0", "#f6ebd6", "#fff9ed"];
 
     expect(home).toMatch(/import\s*\{\s*CONTACT_LINKS\s*\}\s*from\s*["']\.\.\/lib\/contact["']/);
     expect(home).toContain("import ContactIcon from \"./ContactIcon.astro\"");
@@ -281,36 +285,108 @@ describe("home page requirements", () => {
     expect(icons.match(/kind:\s*"cord",\s*cord:/g)?.length, "one cord icon").toBe(1);
     expect(icons).not.toContain("colour:");
 
-    expect(embroidery, "shared embroidery thread colour").toContain('THREAD = "#e9dcc0"');
-    expect(embroidery, "shared satin row density").toContain("ROW = 0.88");
-    expect(embroideryDefs, "shared satin stitch definitions").toContain("embroideryIds");
-    expect(embroideryDefs, "satin pattern shares one transform").toContain("patternTransform={patternTransform}");
-    expect(icon, "icons use shared embroidery definitions").toContain("EmbroideryDefs");
-    expect(icon, "icons use shared embroidery ids").toContain("embroideryIds");
-    expect(label, "labels use shared embroidery definitions").toContain("EmbroideryDefs");
-    expect(label, "labels use shared embroidery ids").toContain("embroideryIds");
-    expect(label, "labels fill with the shared thread colour").toContain("fill={THREAD}");
-    expect(label, "labels apply the satin stitch pattern").toContain("fill={`url(#${ids.satin})`}");
-    expect(label, "labels apply the stitching form shading").toContain("fill={`url(#${ids.form})`}");
-    expect(label, "labels apply the stitched edge shading").toContain("stroke={`url(#${ids.edge})`}");
-    expect(label, "labels apply the stitched shadow blur").toContain("filter={`url(#${ids.blur})`}");
-    expect(label, "labels clip the stitch texture to the text").toContain("<clipPath id={ids.clip}>");
+    expect(embroidery, "shared thread base colour").toContain('THREAD = "#e9dcc0"');
+    expect(embroidery, "shared thread underlay colour").toContain('THREAD_UNDERLAY = "#b39d77"');
+    expect(embroidery, "shared thread shadow colour").toContain('THREAD_SHADOW = "#5b4527"');
+    expect(embroidery, "shared thread highlight colour").toContain('THREAD_HIGHLIGHT = "#fff7e4"');
+    expect(embroideryDefs, "shared embroidery blur definition").toContain("embroideryIds");
+    expect(embroideryDefs, "no pattern fill definitions remain").not.toContain("<pattern");
+    expect(icon, "icons load generated stitch digitisation").toContain("ICON_STITCHES");
+    expect(icon, "icons render per-element stitch groups").toContain("data.tones.map");
+    expect(icon, "icons draw underlay silhouette").toContain("THREAD_UNDERLAY");
+    expect(icon, "icons draw strand shadow").toContain("THREAD_SHADOW");
+    expect(icon, "icons draw strand highlight").toContain("THREAD_HIGHLIGHT");
+    expect(icon, "icons use shared embroidery filter definitions").toContain("EmbroideryDefs");
+    expect(icon, "icons do not use pattern fills").not.toContain("<pattern");
+    expect(icon, "icons do not clip to vector masks").not.toContain("clipPath");
+    expect(label, "labels load generated stitch digitisation").toContain("LABEL_STITCHES");
+    expect(label, "labels render per-element stitch groups").toContain("data.tones.map");
+    expect(label, "labels draw thread underlay").toContain("THREAD_UNDERLAY");
+    expect(label, "labels draw strand shadow").toContain("THREAD_SHADOW");
+    expect(label, "labels draw strand highlight").toContain("THREAD_HIGHLIGHT");
+    expect(label, "labels use shared embroidery filter definitions").toContain("EmbroideryDefs");
+    expect(label, "labels do not use pattern fills").not.toContain("<pattern");
+    expect(label, "labels do not clip to vector masks").not.toContain("clipPath");
     expect(label, "label text is decorative").toContain('aria-hidden="true"');
     expect(label, "label text has focusable false").toContain('focusable="false"');
     expect(label, "labels expose their text as data").toContain("data-contact-label={text}");
 
-    expect(leather).toContain("createRng");
-    expect(leather).toContain('--grain:url(\\"/leather-pore.webp\\")');
-    expect(leather).not.toContain("leather-pore-${pore}");
-    expect(exists("public/leather-pore.webp"), "public/leather-pore.webp exists").toBe(true);
-    expect(exists("public/leather-pore.webp") ? statSync(resolve(root, "public/leather-pore.webp")).size : Infinity).toBeLessThan(30_000);
+    expect(embroideryGenerator, "embroidery generator defines satin columns").toContain('style: "satin"');
+    expect(embroideryGenerator, "embroidery generator defines tatami fills").toContain('style: "tatami"');
+    expect(embroideryGenerator, "embroidery generator follows contour normals").toContain('field: "normal"');
+    expect(embroideryGenerator, "embroidery generator uses a wave fill field").toContain('field: "wave"');
+    expect(embroideryGenerator, "embroidery generator uses a concentric fill field").toContain('field: "concentric"');
+    expect(embroideryGenerator, "embroidery generator uses a radial wing field").toContain('field: "radial"');
+    expect(embroideryGenerator, "embroidery generator emits sheen tones").toContain("const TONES = [");
+
+    const usedTones = new Set<string>();
+    for (const name of contactNames) {
+      const iconStitches = ICON_STITCHES[name];
+      expect(iconStitches, `${name} icon stitches exist`).toBeDefined();
+      expect(iconStitches.width, `${name} icon thread width`).toBeGreaterThan(0.5);
+      expect(iconStitches.tones.length, `${name} icon sheen tones`).toBeGreaterThanOrEqual(2);
+      let iconStitchCount = 0;
+      for (const tone of iconStitches.tones) {
+        expect(threadPalette, `${name} icon tone comes from shared palette`).toContain(tone.color);
+        usedTones.add(tone.color);
+        expect(tone.d, `${name} icon stitch path data`).toMatch(/^M/);
+        iconStitchCount += tone.d.match(/M/g)?.length ?? 0;
+      }
+      expect(iconStitchCount, `${name} individual icon stitches`).toBeGreaterThan(80);
+
+      const labelStitches = LABEL_STITCHES[name];
+      expect(labelStitches, `${name} label stitches exist`).toBeDefined();
+      expect(labelStitches.width, `${name} label thread width`).toBeGreaterThan(0.3);
+      expect(labelStitches.tones.length, `${name} label sheen tones`).toBeGreaterThanOrEqual(2);
+      let labelStitchCount = 0;
+      for (const tone of labelStitches.tones) {
+        expect(threadPalette, `${name} label tone comes from shared palette`).toContain(tone.color);
+        usedTones.add(tone.color);
+        expect(tone.d, `${name} label stitch path data`).toMatch(/^M/);
+        labelStitchCount += tone.d.match(/M/g)?.length ?? 0;
+      }
+      expect(labelStitchCount, `${name} individual label stitches`).toBeGreaterThan(80);
+    }
+    expect(usedTones.size, "sheen palette is used across the card").toBeGreaterThanOrEqual(4);
+
+    expect(leather, "card helper emits raster card texture").toContain('--leather-texture:url("/leather-card.webp")');
+    expect(leather, "tile helper emits seeded raster tile texture").toContain('`--leather-texture:url("/leather-tile-${seed}.webp")`');
+    expect(leather, "tile helper varies hand-cut corners").toContain("--tile-radius:");
+    expect(leather, "tile helper varies tilt angles").toContain("--tile-tilt:");
+    expect(leather, "inline SVG leather recipes are removed").not.toMatch(/mottleSvg|creasesSvg|sheenSvg/);
+    expect(leatherGenerator, "leather generator writes card texture").toContain("leather-card.webp");
+    expect(leatherGenerator, "leather generator writes seeded tile textures").toContain("leather-tile-${seed}.webp");
+    expect(leatherGenerator, "leather generator uses cellular grain").toContain("worley");
+    expect(leatherGenerator, "leather generator stamps creases").toContain("stampCrease");
+
+    expect(exists("public/leather-card.webp"), "public/leather-card.webp exists").toBe(true);
+    let textureBytes = exists("public/leather-card.webp") ? statSync(resolve(root, "public/leather-card.webp")).size : Infinity;
+    expect(textureBytes, "card leather texture budget").toBeLessThan(180_000);
+    for (let seed = 2; seed <= 7; seed++) {
+      const file = `public/leather-tile-${seed}.webp`;
+      expect(exists(file), `${file} exists`).toBe(true);
+      const size = exists(file) ? statSync(resolve(root, file)).size : Infinity;
+      expect(size, `${file} budget`).toBeLessThan(35_000);
+      textureBytes += size;
+    }
+    expect(textureBytes, "total contact leather texture budget").toBeLessThan(340_000);
+    expect(exists("public/leather-pore.webp"), "old shared pore texture removed").toBe(false);
     for (let pore = 1; pore <= 7; pore++) {
       expect(exists(`public/leather-pore-${pore}.png`), `old pore ${pore} PNG removed`).toBe(false);
     }
-    expect(homeCss).toMatch(/256px 256px/);
-    expect(homeCss).toMatch(/\.home-contact-card::after,\s*\.home-contact-links a::before\s*\{[^}]*background-size:\s*256px 256px/s);
-    expect(homeCss.match(/480px 480px/g)?.length, "home.css uses 480px mottle tiles").toBe(2);
-    expect(homeCss).not.toContain("512px 512px");
+
+    expect(homeCss).toMatch(/\.home-contact-card\s*\{[^}]*background-image:\s*var\(--leather-texture\)/s);
+    expect(homeCss).toMatch(/\.home-contact-card\s*\{[^}]*background-size:\s*cover/s);
+    expect(homeCss).toMatch(/\.home-contact-card::before\s*\{[^}]*radial-gradient/s);
+    expect(homeCss).toMatch(/\.home-contact-links a\s*\{[^}]*background-image:\s*var\(--leather-texture,\s*none\)/s);
+    expect(homeCss).toMatch(/\.home-contact-links a\s*\{[^}]*border-radius:\s*var\(--tile-radius/s);
+    expect(homeCss).toMatch(/\.home-contact-links a\s*\{[^}]*transform:\s*rotate\(var\(--tile-tilt/s);
+    expect(homeCss).toMatch(/\.home-contact-links a::before\s*\{[^}]*radial-gradient/s);
+    expect(homeCss, "tiles cast tight contact shadows").toContain("0 1px 1px rgba(24, 12, 4, 0.45)");
+    expect(homeCss, "inline leather grain layers are removed").not.toContain("--grain");
+    expect(homeCss).not.toContain("--mottle");
+    expect(homeCss).not.toContain("--creases");
+    expect(homeCss).not.toContain("--sheen");
     expect(homeCss).toMatch(/\.home-contact-card-title\s*\{[^}]*z-index:\s*3/s);
     expect(homeCss).toMatch(/\.home-contact-label\s*\{[^}]*z-index:\s*3/s);
     expect(homeCss).toMatch(/\.home-contact-label\s*\{[^}]*width:\s*5\.95rem/s);

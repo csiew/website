@@ -113,6 +113,16 @@
       "date": "2026-12-19",
       "phase": 7,
       "note": "Contact card follow-up: replaced brand-coloured tile backgrounds with one natural tan leather dye and darker rim; tests green"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 7,
+      "note": "Leather pass: replaced inline SVG leather recipes with seeded procedural raster WebP textures, uneven hand-cut corners and tilts, lighting overlays, side-wall thickness, bevels and contact shadows"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 7,
+      "note": "Embroidery pass: rebuilt all six logos and labels as per-element machine embroidery with satin and tatami stitch paths, shape-following direction fields, underlay silhouettes, angle-based thread sheen tones and thread shading; tests green"
     }
   ]
 }

@@ -1,6 +1,7 @@
 ---
 import EmbroideryDefs from "./EmbroideryDefs.astro";
-import { embroideryIds, embroiderySeed, THREAD } from "../lib/embroidery";
+import { LABEL_STITCHES } from "../lib/embroidery-stitches";
+import { embroideryIds, THREAD_HIGHLIGHT, THREAD_SHADOW, THREAD_UNDERLAY } from "../lib/embroidery";
 
 interface Props {
   text: string;
@@ -8,25 +9,25 @@ interface Props {
 }
 
 const { text, class: className } = Astro.props;
+const data = LABEL_STITCHES[text];
 const prefix = `label-${text.toLowerCase()}`;
 const ids = embroideryIds(prefix);
-const wobbleSeed = embroiderySeed(text);
+const allStitches = data.tones.map((tone) => tone.d).join("");
 const x = 21;
 const y = 7.05;
 const fontSize = 7.4;
 ---
 <svg class:list={["home-contact-label", className]} data-contact-label={text} viewBox="0 0 42 9.2" aria-hidden="true" focusable="false">
   <defs>
-    <EmbroideryDefs prefix={prefix} wobbleSeed={wobbleSeed}/>
-    <clipPath id={ids.clip}>
-      <text x={x} y={y} text-anchor="middle" font-size={fontSize}>{text}</text>
-    </clipPath>
+    <EmbroideryDefs prefix={prefix}/>
   </defs>
   <text x={x + 0.12} y={y + 0.55} text-anchor="middle" font-size={fontSize} fill="#241608" fill-opacity="0.30" filter={`url(#${ids.blur})`}>{text}</text>
-  <text x={x} y={y} text-anchor="middle" font-size={fontSize} fill={THREAD}>{text}</text>
-  <g clip-path={`url(#${ids.clip})`}>
-    <text x={x} y={y} text-anchor="middle" font-size={fontSize} fill={`url(#${ids.satin})`} filter={`url(#${ids.wobble})`}>{text}</text>
-    <text x={x} y={y} text-anchor="middle" font-size={fontSize} fill={`url(#${ids.form})`}>{text}</text>
-    <text x={x} y={y} text-anchor="middle" font-size={fontSize} fill="none" stroke={`url(#${ids.edge})`} stroke-width="1.4">{text}</text>
+  <text x={x} y={y} text-anchor="middle" font-size={fontSize} fill={THREAD_UNDERLAY} stroke={THREAD_UNDERLAY} stroke-width={data.width * 0.6} stroke-linejoin="round">{text}</text>
+  <g class="embroidery-stitches" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path class="embroidery-shadow" d={allStitches} stroke={THREAD_SHADOW} stroke-opacity="0.38" stroke-width={data.width * 0.85} transform="translate(0.16 0.22)"/>
+    {data.tones.map((tone) => (
+      <path class="embroidery-thread" d={tone.d} stroke={tone.color} stroke-width={data.width}/>
+    ))}
+    <path class="embroidery-highlight" d={allStitches} stroke={THREAD_HIGHLIGHT} stroke-opacity="0.65" stroke-width={data.width * 0.34} transform="translate(-0.14 -0.19)"/>
   </g>
 </svg>

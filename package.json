@@ -11,6 +11,8 @@
     "dev:start": "pnpm content:clear && astro dev",
     "dev:stop": "astro dev stop",
     "content:clear": "sh scripts/content-clear.sh",
+    "generate:leather": "node scripts/generate-leather-textures.mjs",
+    "generate:embroidery": "node scripts/generate-embroidery.mjs",
     "build": "astro check && astro build",
     "build:all": "pnpm build",
     "preview": "astro preview",
@@ -38,6 +40,7 @@
     "@typescript-eslint/parser": "^8.76.0",
     "eslint": "10.17.0",
     "globals": "^17.15.0",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }

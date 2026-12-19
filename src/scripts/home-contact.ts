@@ -157,46 +157,4 @@ function drawStitches() {
   if (document.fonts?.ready) document.fonts.ready.then(run).catch(() => {});
 }
 
-function drawCordWraps() {
-  document.querySelectorAll<SVGGElement>("[data-cord-wrap]").forEach((group) => {
-    const svg = group.closest("svg");
-    if (!svg) return;
-    const paths = [...svg.querySelectorAll<SVGPathElement>("[data-cord-path]")];
-    const shadow: string[] = [];
-    const light: string[] = [];
-    for (const path of paths) {
-      const len = path.getTotalLength();
-      if (!len) continue;
-      const count = Math.max(3, Math.round(len / 0.95));
-      const step = len / count;
-      for (let i = 0; i < count; i++) {
-        const s = (i + 0.5) * step;
-        const p = path.getPointAtLength(s);
-        const pa = path.getPointAtLength(Math.max(0, s - 0.2));
-        const pb = path.getPointAtLength(Math.min(len, s + 0.2));
-        let tx = pb.x - pa.x;
-        let ty = pb.y - pa.y;
-        const tl = Math.hypot(tx, ty) || 1;
-        tx /= tl;
-        ty /= tl;
-        let rx = -ty + tx * 1.2;
-        let ry = tx + ty * 1.2;
-        const rl = Math.hypot(rx, ry) || 1;
-        rx /= rl;
-        ry /= rl;
-        const half = 2.1;
-        const sx = tx * 0.2;
-        const sy = ty * 0.2;
-        shadow.push(`M${round(p.x - rx * half + sx)} ${round(p.y - ry * half + sy)}L${round(p.x + rx * half + sx)} ${round(p.y + ry * half + sy)}`);
-        light.push(`M${round(p.x - rx * half - sx)} ${round(p.y - ry * half - sy)}L${round(p.x + rx * half - sx)} ${round(p.y + ry * half - sy)}`);
-      }
-    }
-    const sEl = group.querySelector<SVGPathElement>(".cord-wrap-shadow");
-    const lEl = group.querySelector<SVGPathElement>(".cord-wrap-light");
-    if (sEl) sEl.setAttribute("d", shadow.join(""));
-    if (lEl) lEl.setAttribute("d", light.join(""));
-  });
-}
-
 drawStitches();
-drawCordWraps();
