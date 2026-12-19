@@ -2,6 +2,7 @@
 title: "md2magic"
 subtitle: "Experimental toy static site generator"
 slug: "md2magic"
+glyph: "markdown"
 tags: ["experimental","python","ssg"]
 stack: ["Python","Shell","HTML"]
 status: "inactive"

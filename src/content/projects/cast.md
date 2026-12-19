@@ -2,6 +2,7 @@
 title: "Cast"
 subtitle: "Podcast web app"
 slug: "cast"
+glyph: "podcast"
 tags: ["podcasts","webdev","node","javascript","vuejs","ejs"]
 stack: ["JavaScript","VueJS"]
 status: "hiatus"

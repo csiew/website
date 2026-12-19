@@ -1,0 +1,51 @@
+---
+import ContactIcon from "./ContactIcon.astro";
+import StitchBorder from "./StitchBorder.astro";
+import StitchedLabel from "./StitchedLabel.astro";
+import { CONTACT_LINKS } from "../lib/contact";
+import { leatherVars } from "../lib/leather";
+import Glyph from "./Glyph.astro";
+
+const cardLeather = leatherVars(1, { card: true });
+---
+
+<article class="home-poster" data-home-poster aria-labelledby="home-heading">
+  <h1 id="home-heading" class="sr-only">Clarence Siew — software engineer in Melbourne</h1>
+  <section class="home-stanza">
+    <p>I'm Clarence Siew, a software engineer in <span class="home-key"><Glyph name="flinders-street-station" class="home-glyph" />Melbourne</span>. I build web apps, services, and <span class="home-key"><Glyph name="browser-panel" class="home-glyph" />browser extensions</span>. I also occasionally <span class="home-key"><Glyph name="flask" class="home-glyph" />experiment</span> with mobile and desktop apps and Linux distributions.</p>
+  </section>
+  <section class="home-stanza">
+    <p>I started <span class="home-key"><Glyph name="terminal" class="home-glyph" />coding</span> at ten with Windows batch scripts. These days I spend my time exploring frontend architecture, making small technical obsessions useful, and learning through side projects.</p>
+  </section>
+  <section class="home-stanza">
+    <p>I grew up in sunny <span class="home-key"><Glyph name="penang-island" class="home-glyph" />Penang</span>, Malaysia, and now call Melbourne home. This site is where I <span class="home-key"><Glyph name="archive" class="home-glyph" />collect</span> what I've built and what I've learned along the way.</p>
+  </section>
+  <section id="contact" class="home-contact-card" aria-labelledby="home-contact-title" style={cardLeather}>
+    <StitchBorder inset={8} seed={1} />
+    <h2 id="home-contact-title" class="home-contact-card-title">Contact</h2>
+    <ul class="home-contact-links">
+      {CONTACT_LINKS.map((link, index) => {
+        const seed = index + 2;
+        return (
+          <li>
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`${link.title} (external link)`}
+              style={leatherVars(seed)}
+            >
+              <StitchBorder inset={8} seed={seed} />
+              <ContactIcon name={link.title} class="home-contact-icon" />
+              <StitchedLabel text={link.title} />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+</article>
+
+<script>
+  import "../scripts/home-contact";
+</script>

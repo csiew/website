@@ -1,0 +1,133 @@
+{
+  "slug": "poster-rework",
+  "status": "complete",
+  "summary": "Rework the site around a restrained three-stanza prose homepage with word-adjacent pictogram glyphs, a centered content column with aligned stitched-felt tab menubar and footer, a stitched leather contact card, vibrant page colours, enlarged row glyphs, aligned detail-page titles and matching editorial indexes and article pages.",
+  "phases": [
+    {
+      "number": 1,
+      "title": "Foundation and site frame",
+      "status": "complete",
+      "dependsOn": [],
+      "doc": "01-foundation.md"
+    },
+    {
+      "number": 2,
+      "title": "Home component and inline shapes",
+      "status": "complete",
+      "dependsOn": [1],
+      "doc": "02-home-page.md"
+    },
+    {
+      "number": 3,
+      "title": "Content pages and shared article styles",
+      "status": "complete",
+      "dependsOn": [1],
+      "doc": "03-content-pages.md"
+    },
+    {
+      "number": 4,
+      "title": "Cleanup and verification",
+      "status": "complete",
+      "dependsOn": [1, 2, 3],
+      "doc": "04-cleanup-and-verification.md"
+    },
+    {
+      "number": 5,
+      "title": "Purposeful glyphs and compact navbar tabs",
+      "status": "complete",
+      "dependsOn": [1, 2, 3, 4],
+      "doc": "05-glyphs-and-tabs.md"
+    },
+    {
+      "number": 6,
+      "title": "Centered layout and homepage refinement",
+      "status": "complete",
+      "dependsOn": [1, 2, 3, 4, 5],
+      "doc": "06-centered-layout-and-home-refinement.md"
+    },
+    {
+      "number": 7,
+      "title": "Detail header consistency and larger row glyphs",
+      "status": "complete",
+      "dependsOn": [1, 2, 3, 4, 5, 6],
+      "doc": "07-header-consistency-and-row-glyphs.md"
+    }
+  ],
+  "log": [
+    {
+      "date": "2026-12-18",
+      "phase": 0,
+      "note": "Plan written"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": 0,
+      "note": "Plan revised: Home component name, global coloured tab menubar, flowing homepage prose"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": 1,
+      "note": "Phase 1 complete: tokens, font, MenuBar tabs/bands, SiteFooter, page wiring; tests green and review clean"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": 2,
+      "note": "Phase 2 complete: Home component, prose copy, inline shape system and shuffle, outliner retirement; tests green and review clean"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": 3,
+      "note": "Phase 3 complete: ShapeGlyph list rows, indexes, tag page, shared article styles, heading shift, 404; tests green and review clean"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": 4,
+      "note": "Phase 4 complete: alias/dependency/asset cleanup, strengthened registry test, full verification matrix and final whole-plan review clean"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": 5,
+      "note": "Phase 5 complete: purposeful five-glyph homepage, project/note/lost-page glyphs, shuffle removal, compact equal-height navbar tabs; tests green and reviews clean"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": 6,
+      "note": "Phase 6 complete: centered content/navbar/footer column, enlarged list glyphs, restrained word-adjacent homepage glyphs, accurate Flinders facade and silhouette-only Penang glyph; tests green and reviews clean"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": 7,
+      "note": "Phase 7 complete: removed project detail glyph so project titles align with post titles, enlarged shared row glyphs to clamp(2.25rem, 3.5vw, 3.25rem); tests green and review clean"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": 7,
+      "note": "PR-readiness follow-up: aligned requirements and tests with the stitched felt menubar and leather contact card, added no-JS menubar fallback and accessible contact-label contrast, extracted decorative scripts to a bundled module, compressed textures and removed obsolete pore PNGs, removed showdown and updated all packages with flat ESLint config; audit clean, tests green and review clean"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": 7,
+      "note": "Contact card follow-up: rendered all six link labels as embroidered satin text sharing the logo thread, stitch pattern, shading, edge bevel and shadow; tests green"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 7,
+      "note": "Contact card follow-up: replaced brand-coloured tile backgrounds with one natural tan leather dye and darker rim; tests green"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 7,
+      "note": "Leather pass: replaced inline SVG leather recipes with seeded procedural raster WebP textures, uneven hand-cut corners and tilts, lighting overlays, side-wall thickness, bevels and contact shadows"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 7,
+      "note": "Embroidery pass: rebuilt all six logos and labels as per-element machine embroidery with satin and tatami stitch paths, shape-following direction fields, underlay silhouettes, angle-based thread sheen tones and thread shading; tests green"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 1,
+      "note": "Switched body and display font stacks from Inter and Inter Tight to self-hosted Miranda Sans variable fonts, removed old font assets and preload, and regenerated the mirror-matched embroidery label stitches; tests green"
+    }
+  ]
+}

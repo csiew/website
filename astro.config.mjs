@@ -7,6 +7,28 @@ import path from "node:path";
 
 const site = "https://www.clarencesiew.com";
 
+const SHIFTED_HEADINGS = {
+  h1: "h2",
+  h2: "h3",
+  h3: "h4",
+  h4: "h5",
+  h5: "h6"
+};
+
+function rehypeShiftHeadings() {
+  return (tree) => {
+    const visit = (node) => {
+      if (node.type === "element" && SHIFTED_HEADINGS[node.tagName]) {
+        node.tagName = SHIFTED_HEADINGS[node.tagName];
+      }
+      if (Array.isArray(node.children)) {
+        node.children.forEach(visit);
+      }
+    };
+    visit(tree);
+  };
+}
+
 function getPrivatePostPaths() {
   const postsDir = path.join(process.cwd(), "src", "content", "posts");
   if (!fs.existsSync(postsDir)) return [];
@@ -33,6 +55,7 @@ export default defineConfig({
   markdown: {
     processor: unified({
       rehypePlugins: [
+        rehypeShiftHeadings,
         [
           rehypeExternalLinks,
           {

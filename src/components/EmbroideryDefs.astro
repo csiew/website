@@ -1,0 +1,13 @@
+---
+import { embroideryIds } from "../lib/embroidery";
+
+interface Props {
+  prefix: string;
+}
+
+const { prefix } = Astro.props;
+const ids = embroideryIds(prefix);
+---
+<filter id={ids.blur} x="-15%" y="-15%" width="130%" height="130%">
+  <feGaussianBlur stdDeviation="0.32"/>
+</filter>

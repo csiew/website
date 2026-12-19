@@ -1,13 +1,21 @@
 import rss from "@astrojs/rss";
 import { getCollection } from "astro:content";
-import showdown from "showdown";
+import { renderMarkdownToHtml } from "../lib/markdown";
 import { SITE, absoluteUrl } from "../lib/site";
-
-const htmlConverter = new showdown.Converter();
 
 export async function GET(context: { site: URL }) {
   const projects = (await getCollection("projects"))
     .sort((a, b) => b.data.duration.start.localeCompare(a.data.duration.start));
+  const items = await Promise.all(projects.map(async (project) => ({
+    title: project.data.title,
+    description: project.data.subtitle,
+    link: `/projects/${project.data.slug}`,
+    customData: [
+      `<author>${SITE.author}</author>`,
+      `<slug>${project.data.slug}</slug>`
+    ].join(""),
+    content: await renderMarkdownToHtml((project as { body?: string }).body ?? "")
+  })));
 
   return rss({
     title: SITE.name,
@@ -17,16 +25,7 @@ export async function GET(context: { site: URL }) {
     xmlns: {
       atom: "http://www.w3.org/2005/Atom"
     },
-    items: projects.map((project) => ({
-      title: project.data.title,
-      description: project.data.subtitle,
-      link: `/projects/${project.data.slug}`,
-      customData: [
-        `<author>${SITE.author}</author>`,
-        `<slug>${project.data.slug}</slug>`
-      ].join(""),
-      content: htmlConverter.makeHtml((project as { body?: string }).body ?? "")
-    })),
+    items,
     customData: `<language>en</language><atom:link href="${absoluteUrl("/projects.xml")}" rel="self" type="application/rss+xml" />`
   });
 }

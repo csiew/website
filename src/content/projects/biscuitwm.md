@@ -2,6 +2,7 @@
 title: "BiscuitWM"
 subtitle: "Experimental window manager based on the Python version of TinyWM"
 slug: "biscuitwm"
+glyph: "windows"
 tags: ["experimental","python","window-manager","linux","x11"]
 stack: ["Python"]
 status: "hiatus"

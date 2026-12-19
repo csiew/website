@@ -1,0 +1,87 @@
+# Site frame
+
+Purpose: Give every page the shared document frame, centered content column and aligned chrome, theme, global menubar, footer, shared glyph library and route contracts.
+Covers: Base layout metadata and document shell, global tab menubar with compact equal-height tabs over one compact felt-textured SVG sheet, page-colour band geometry, centered content column and aligned chrome, footer legal/RSS and theme controls, theme cycle, shared visual tokens and palette, flat pictogram glyph primitives, route preservation, focus/selection/reduced-motion baseline and the 404 fallback.
+Does not cover: Homepage prose, homepage contact card and word-adjacent glyph placement (home-page); project, post and tag presentation (content-pages).
+Code: src/layouts/BaseLayout.astro, src/components/MenuBar.astro, src/components/SiteFooter.astro, src/components/Glyph.astro, src/pages/404.astro, src/styles/main.css, src/styles/site-chrome.css, src/styles/not-found.css, src/lib/pages.ts, src/lib/glyphs.ts, src/lib/site.ts, public/felt-fibres.svg
+Depends on: None
+
+## Requirements
+
+### WEB-FRAME-001 — Shared visual tokens and display typography
+- Type: must do · Status: implemented · Priority: P0
+- Statement: `src/styles/main.css` defines paper, ink, muted and rule tokens, eight palette colour tokens (`--palette-*`), light and dark values, font stacks, gutters (`--gutter: clamp(1rem, 4vw, 2rem)`), centered content width (`--content-width: 50rem`), display size (`--display-size: clamp(1.4rem, 2.5vw, 2.4rem)`), tab radii, fillet size and band height. Both the body and display stacks use self-hosted Miranda Sans variable fonts at `/fonts/miranda-sans-var.woff2` (normal) and `/fonts/miranda-sans-var-italic.woff2` (italic), covering weights 400–700; the normal face is preloaded by `BaseLayout.astro`, and the old Inter/Inter Tight font files, faces and preload are removed. Old olive/beige colour values are removed, and glyph fill/stroke helper classes: ink and paper helpers use fixed `#111` and `#fff` for consistent contrast in both themes, while palette helpers consume the palette tokens.
+- Why: The poster, tabs, glyphs and inner pages need one flat, high-contrast visual system instead of the old warm editorial palette or duplicated colour literals.
+- Code: src/styles/main.css, src/layouts/BaseLayout.astro, public/fonts/miranda-sans-var.woff2, public/fonts/miranda-sans-var-italic.woff2, public/fonts/MirandaSans-OFL.txt
+- Tests: tests/requirements/site-frame.test.ts
+- Links: related to WEB-FRAME-008, WEB-FRAME-009
+
+### WEB-FRAME-002 — Global tab menubar
+- Type: must do · Status: implemented · Priority: P0
+- Statement: Every page renders `MenuBar` with `Home`, `Projects` and `Posts` links as tabs. The tab for the current page has `aria-current="page"`; project and post detail pages activate their parent section tab, while tag and 404 pages have no active tab.
+- Why: The user asked for a global menubar styled as page tabs; navigation must be consistent on every page and understandable to assistive technology.
+- Code: src/components/MenuBar.astro, src/lib/pages.ts, src/layouts/BaseLayout.astro
+- Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
+- Links: needs WEB-FRAME-008
+
+### WEB-FRAME-003 — Shared footer with legal, RSS and theme control
+- Type: must do · Status: implemented · Priority: P0
+- Statement: Every page renders `SiteFooter` containing copyright text, an RSS link and exactly one theme cycle button. Contact links are not duplicated in the footer (they live in the homepage contact card, WEB-HOME-005), contact is not a menubar tab, and there is no shuffle button or `showShuffle` prop. Footer content shares the centered column defined by WEB-FRAME-010.
+- Why: Legal text, RSS and theme control stay available on every page without competing with the page tabs; the contact card lives on the homepage and the random shuffle interaction has been removed.
+- Code: src/components/SiteFooter.astro, src/layouts/BaseLayout.astro
+- Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
+- Links: related to WEB-FRAME-010, WEB-HOME-005
+
+### WEB-FRAME-004 — Theme cycle and persistence
+- Type: must do · Status: implemented · Priority: P0
+- Statement: The footer theme button cycles Auto → Light → Dark → Auto in that order, updates `data-theme-preference`, `data-theme`, the visible label and its aria-label, stores the preference under the `localStorage` key `theme`, dispatches `themechange`, and applies before paint. Dark mode inverts paper and ink while page band and tab colours stay vibrant and tab text stays dark.
+- Why: The site already offers three theme modes; moving the control must keep its behaviour and make the poster readable in both themes.
+- Code: src/components/SiteFooter.astro, src/layouts/BaseLayout.astro
+- Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
+
+### WEB-FRAME-005 — Route, content and SEO preservation
+- Type: must do · Status: implemented · Priority: P0
+- Statement: Retained routes (`/`, `/posts`, `/projects`, detail and tag routes, `/rss.xml`, `/projects.xml`, `/robots.txt`, sitemap and `/404`) keep working with canonical, social, JSON-LD and feed metadata. No `/feed`, `/about`, `/contact` or `/interests` route is emitted, and no outline query/hash state returns.
+- Why: The redesign changes presentation, not the site's URLs or discoverability contracts.
+- Code: src/layouts/BaseLayout.astro, src/pages, src/lib/site.ts
+- Tests: tests/integration/build-and-routes.test.ts, tests/integration/build-and-routes.e2e.ts, tests/route-retirement.test.ts, tests/route-retirement.e2e.ts
+
+### WEB-FRAME-006 — 404 page with lost-page glyph
+- Type: must do · Status: implemented · Priority: P1
+- Statement: `/404` renders an `h1` reading `404.`, one larger `lost-page` `Glyph`, a short message, a `Back to homepage` link and `noindex`, without using `not-found.png` or a geometric shape composition.
+- Why: The fallback should use a meaningful lost-page pictogram instead of the old illustration or abstract shapes.
+- Code: src/pages/404.astro, src/components/Glyph.astro, src/styles/not-found.css
+- Tests: tests/content/content-pages.test.ts, tests/content/content-pages.e2e.ts
+- Links: needs WEB-FRAME-009
+
+### WEB-FRAME-007 — Focus, selection and reduced-motion baseline
+- Type: how well · Status: implemented · Priority: P1
+- Statement: Menubar tabs, links and buttons show visible `:focus-visible` outlines on every page, body text remains selectable (no `user-select: none` on body), and transitions or animations are removed or shortened under `prefers-reduced-motion: reduce`.
+- Why: The Geoform reference disables text selection and uses tiny controls; this personal site should stay readable, copyable and keyboard-friendly.
+- Code: src/styles/main.css, src/styles/site-chrome.css
+- Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
+- Links: limits WEB-FRAME-001, WEB-FRAME-002, WEB-FRAME-003, WEB-FRAME-004, WEB-FRAME-005, WEB-FRAME-006, WEB-FRAME-008, WEB-FRAME-009, WEB-FRAME-010, WEB-HOME-001, WEB-HOME-002, WEB-HOME-003, WEB-HOME-004, WEB-HOME-005, WEB-CONTENT-001, WEB-CONTENT-002, WEB-CONTENT-003, WEB-CONTENT-004, WEB-CONTENT-005, WEB-CONTENT-006
+
+### WEB-FRAME-008 — Page colours, SVG felt sheet and tab sizing
+- Type: must do · Status: implemented · Priority: P0
+- Statement: `PAGE_META` maps Home to yellow `#f4d23c`, Projects to orange `#f06a2c`, Posts to teal `#43c6ac`, Tags to green `#6dbe4e` and 404 to blue `#3ba6dd`; `MENU_TABS` carries the Home, Projects and Posts colours. `MenuBar` draws one compact path-grouped `/felt-fibres.svg` patterned sheet whose clip path, per-tab dye regions, active tab-to-band continuous region and inset stitch paths are measured from the live tab boxes on load and resize; the sheet is only shown after those paths are built (`header.menubar[data-menubar-ready]`). Each tab always shows its own page colour, all three tabs share the same height and padding, the gap between tabs is compact while clearing the active fillet, and the active tab merges into a full-width band of the same colour without becoming taller or gaining extra spacing. Without JavaScript, before the paths are built, or if the script fails, the sheet stays hidden and CSS tab and band backgrounds keep the same colours.
+- Why: The user approved the stitched felt sheet, tab shape and page colours but wants them as one die-cut textured piece with compact spacing, roomier inner padding, accurate no-JS fallback and no larger active tab.
+- Code: src/lib/pages.ts, src/components/MenuBar.astro, src/styles/site-chrome.css, src/styles/main.css, public/felt-fibres.svg
+- Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
+- Links: needs WEB-FRAME-001, WEB-FRAME-002, related to WEB-FRAME-010
+
+### WEB-FRAME-009 — Shared pictogram glyph library
+- Type: must do · Status: implemented · Priority: P0
+- Statement: `src/lib/glyphs.ts` defines named flat SVG pictograms (`browser-panel`, `flask`, `terminal`, `archive`, `flinders-street-station`, `penang-island`, `windows`, `blocks`, `brackets`, `podcast`, `markdown`, `disc`, `desktop`, `phone`, `note`, `lost-page`) on a 24×24 viewBox, and `Glyph.astro` renders `<svg class="glyph" data-glyph="<name>" viewBox="0 0 24 24" aria-hidden="true" focusable="false">` using helper classes, with fixed `#111`/`#fff` ink and paper helpers and palette-token helper classes. `penang-island` is the island silhouette only, with no wave or extra elements, and `flinders-street-station` is a flat facade pictogram based on the main Flinders/Swanston Street facade (green dome, side domes, pediment clock, arch entrance and right clock tower). The old geometric `ShapeGlyph.astro` and `src/lib/shapes.ts` are removed.
+- Why: The site needs a consistent, purposeful object-glyph language instead of random geometric shapes repeated across pages.
+- Code: src/lib/glyphs.ts, src/components/Glyph.astro, src/styles/main.css
+- Tests: tests/requirements/site-frame.test.ts
+- Links: related to WEB-FRAME-001
+
+### WEB-FRAME-010 — Centered content column and aligned chrome
+- Type: must do · Status: implemented · Priority: P0
+- Statement: `main`, `nav.menubar-tabs` and `.site-footer` are constrained to the same centered `--content-width: 50rem` outer column with responsive gutters `--gutter: clamp(1rem, 4vw, 2rem)`; full-width backgrounds and `.menubar-band` stay full bleed; the first menubar tab body left aligns with page content left (`.page-title`, article header/body, or `.home-poster` inner text); index rows and article columns are centered rather than full-bleed or left-pinned; footer content shares the centered column.
+- Why: The user found full-bleed indexes and left-pinned article columns awkward and asked for constrained, centered content and navbar tabs aligned to it.
+- Code: src/styles/main.css, src/styles/site-chrome.css, src/components/MenuBar.astro, src/layouts/BaseLayout.astro
+- Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
+- Links: needs WEB-FRAME-001, WEB-FRAME-002, related to WEB-CONTENT-006, WEB-HOME-004

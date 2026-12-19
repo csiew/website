@@ -2,6 +2,7 @@
 title: "Antorca Linux"
 subtitle: "More polished rebranding and continuation of illume OS"
 slug: "antorca-linux"
+glyph: "disc"
 tags: ["linux","distribution","xfce","debian","ubuntu"]
 stack: ["Shell","HTML","JavaScript"]
 status: "inactive"

@@ -1,14 +1,34 @@
-img.not-found {
-  width: 180px;
-  height: 180px;
-  margin: 2rem 0;
-  display: block;
-  border-radius: 0;
-  filter: grayscale(0.1);
-  user-select: none;
-  -webkit-user-drag: none;
+.not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(1rem, 2.5vw, 1.5rem);
 }
 
-.button.not-found-redirect {
-  margin-top: 1rem;
+.not-found .page-title {
+  margin: 0;
+}
+
+.not-found-glyph {
+  width: clamp(4rem, 9vw, 6.5rem);
+  height: clamp(4rem, 9vw, 6.5rem);
+}
+
+.not-found p {
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  line-height: 1.5;
+}
+
+.not-found .text-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.not-found .text-link:hover {
+  text-decoration-thickness: 2px;
 }

@@ -44,6 +44,7 @@ const structuredData = {
 ---
 
 <BaseLayout
+  page="projects"
   title={`${project.data.title} | ${SITE.name}`}
   description={project.data.subtitle}
   pathname={pathname}
@@ -51,23 +52,25 @@ const structuredData = {
   imageAlt={`${project.data.title} screenshot`}
   structuredData={structuredData}
 >
-  <article class="project">
-    <div class="project-header">
-      <h2>{project.data.title}</h2>
-      <p class="subtitle">{project.data.subtitle}</p>
-      <sub class="timestamp">{duration}</sub>
-      {stackLabels.length > 0 && (
-        <ul class="project-stack" aria-label={`${project.data.title} technology stack`}>
-          {stackLabels.map((item: string) => <li>{item}</li>)}
-        </ul>
-      )}
+  <article class="article project">
+    <header class="article-header">
+      <h1 class="article-title">{project.data.title}</h1>
+      <p class="article-subtitle">{project.data.subtitle}</p>
+      <div class="article-meta">
+        <span>{duration}</span>
+        {stackLabels.length > 0 && (
+          <ul class="project-stack" aria-label={`${project.data.title} technology stack`}>
+            {stackLabels.map((item: string) => <li>{item}</li>)}
+          </ul>
+        )}
+      </div>
       <TagList tags={project.data.tags} ariaLabel={`${project.data.title} tags`} />
       {projectLinks.length > 0 && (
         <div class="project-links">
           <ul>
             {projectLinks.map((link) => (
               <li>
-                <a href={link.href} target="_blank" rel="noreferrer" class="button">
+                <a href={link.href} target="_blank" rel="noreferrer">
                   {link.label}
                 </a>
               </li>
@@ -75,17 +78,17 @@ const structuredData = {
           </ul>
         </div>
       )}
-    </div>
-    <div class="project-body">
-      {screenshots.length > 0 && (
-        <div class="project-screenshots">
-          {screenshots.map((screenshot: string) => (
-            <a href={`/content/projects/${project.data.slug}${screenshot}`}>
-              <img src={`/content/projects/${project.data.slug}${screenshot}`} alt={`${project.data.title} screenshot`} />
-            </a>
-          ))}
-        </div>
-      )}
+    </header>
+    {screenshots.length > 0 && (
+      <div class="project-screenshots">
+        {screenshots.map((screenshot: string) => (
+          <a href={`/content/projects/${project.data.slug}${screenshot}`}>
+            <img src={`/content/projects/${project.data.slug}${screenshot}`} alt={`${project.data.title} screenshot`} />
+          </a>
+        ))}
+      </div>
+    )}
+    <div class="article-body">
       <Content />
     </div>
   </article>

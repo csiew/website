@@ -1,12 +1,13 @@
 ---
-import NavBar from "../components/NavBar.astro";
+import MenuBar from "../components/MenuBar.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import type { PageKey } from "../lib/pages";
 import { SITE, absoluteAssetUrl, absoluteUrl } from "../lib/site";
 import "../styles/main.css";
-import "../styles/navbar.css";
+import "../styles/site-chrome.css";
 import "../styles/link-list.css";
 import "../styles/home.css";
-import "../styles/about.css";
-import "../styles/post.css";
+import "../styles/article.css";
 import "../styles/project.css";
 import "../styles/not-found.css";
 
@@ -21,6 +22,8 @@ type Props = {
   keywords?: string;
   noindex?: boolean;
   structuredData?: Record<string, unknown> | Record<string, unknown>[];
+  page: PageKey;
+  flushMain?: boolean;
 };
 
 const {
@@ -33,7 +36,9 @@ const {
   publishedAt,
   keywords,
   noindex = false,
-  structuredData
+  structuredData,
+  page,
+  flushMain = false
 } = Astro.props;
 
 const canonical = absoluteUrl(pathname);
@@ -49,6 +54,7 @@ const jsonLd = structuredData
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preload" href="/fonts/miranda-sans-var.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>
       (() => {
         const modes = new Set(["light", "dark", "auto"]);
@@ -136,13 +142,11 @@ const jsonLd = structuredData
   </head>
   <body>
     <div id="root">
-      <NavBar />
-      <main>
+      <MenuBar page={page} />
+      <main id="main" class:list={{ "main--flush": flushMain }}>
         <slot />
       </main>
-      <footer>
-        &copy; {new Date().getFullYear()} {SITE.name}
-      </footer>
+      <SiteFooter />
     </div>
   </body>
 </html>

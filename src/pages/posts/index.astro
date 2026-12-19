@@ -10,10 +10,11 @@ const posts = (await getCollection("posts"))
 ---
 
 <BaseLayout
+  page="posts"
   title={`Blog | ${SITE.name}`}
   description={`Blog posts by ${SITE.name}`}
   pathname="/posts"
 >
-  <h2>Posts</h2>
+  <h1 class="page-title">Posts.</h1>
   <PostList posts={posts} />
 </BaseLayout>

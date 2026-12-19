@@ -2,6 +2,7 @@
 title: "Brioche"
 subtitle: "UI library for React projects"
 slug: "brioche"
+glyph: "blocks"
 tags: ["react","javascript","library"]
 stack: ["JavaScript","React"]
 status: "inactive"

@@ -2,6 +2,7 @@
 title: "TransitSafe"
 subtitle: "Public transport alerts for the little things"
 slug: "transitsafe"
+glyph: "phone"
 tags: ["ios","apps","swift","uikit","university"]
 stack: ["Swift","UIKit"]
 status: "inactive"
