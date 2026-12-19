@@ -316,5 +316,10 @@ describe("home page requirements", () => {
     expect(homeCss).toMatch(/\.home-contact-label\s*\{[^}]*width:\s*5\.95rem/s);
     expect(homeCss, "labels are not flat collection text").not.toContain("--label");
     expect(homeCss, "label colour does not vary per tile").not.toMatch(/\.home-contact-label\s*\{[^}]*\bcolor:/s);
+    expect(homeCss, "contact tiles use a natural tan leather dye").toContain("--patch: #a2693f");
+    expect(homeCss, "contact tiles use a darker leather rim").toContain("--rim: #70492a");
+    expect(homeCss, "contact tiles do not use brand-associated colours").not.toMatch(
+      /#356594|#9c9c9c|#6d3fb0|#8fc3ee|#8a9a63|#dd7f96/i
+    );
   });
 });

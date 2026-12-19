@@ -429,6 +429,20 @@ test("WEB-HOME-005: renders the stitched leather contact card with six embroider
   expect(cardGrain).toContain("/leather-pore.webp");
   await expect(page.locator('[data-contact-icon="Instagram"] [data-cord-wrap]')).toHaveCount(1);
 
+  const tileColours = await card.locator(".home-contact-links a").evaluateAll((links) =>
+    links.map((link) => ({
+      backgroundColor: getComputedStyle(link).backgroundColor,
+      patch: getComputedStyle(link).getPropertyValue("--patch").trim(),
+      rim: getComputedStyle(link).getPropertyValue("--rim").trim()
+    }))
+  );
+  expect(tileColours, "six contact tiles").toHaveLength(6);
+  for (const tile of tileColours) {
+    expect(tile.backgroundColor, "natural tan leather tile").toBe("rgb(162, 105, 63)");
+    expect(tile.patch, "tan leather patch token").toBe("#a2693f");
+    expect(tile.rim, "darker leather rim token").toBe("#70492a");
+  }
+
   const labels = await card.locator(".home-contact-label").evaluateAll((elements) =>
     elements.map((element) => {
       const svg = element as SVGSVGElement;

@@ -119,15 +119,10 @@
 }
 
 .home-contact-links li {
+  --patch: #a2693f;
+  --rim: #70492a;
   padding: 0;
 }
-
-.home-contact-links li:nth-child(1) { --patch: #356594; --rim: #1f4a75; }
-.home-contact-links li:nth-child(2) { --patch: #9c9c9c; --rim: #6e6e6e; }
-.home-contact-links li:nth-child(3) { --patch: #6d3fb0; --rim: #5b2f9b; }
-.home-contact-links li:nth-child(4) { --patch: #8fc3ee; --rim: #3a7fad; }
-.home-contact-links li:nth-child(5) { --patch: #8a9a63; --rim: #5e6a40; }
-.home-contact-links li:nth-child(6) { --patch: #dd7f96; --rim: #b84a62; }
 
 .home-contact-links a {
   position: relative;
