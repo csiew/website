@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -1338,6 +1338,102 @@ describe("Places data and pure helpers", () => {
       pkg.devDependencies?.["@types/leaflet.markercluster"],
       "no outdated @types/leaflet.markercluster"
     ).toBeUndefined();
+  });
+
+  it("WEB-PLACES-007: ships the self-hosted handwriting, paper textures and shared surface styles", () => {
+    const source = (path: string) => {
+      const file = resolve(root, path);
+      return existsSync(file) ? readFileSync(file, "utf8") : "";
+    };
+    const fontPath = resolve(root, "public/fonts/nothing-you-could-do.woff2");
+    const licensePath = resolve(root, "public/fonts/NothingYouCouldDo-OFL.txt");
+    expect(existsSync(fontPath), "handwriting font exists").toBe(true);
+    expect(existsSync(licensePath), "handwriting font license exists").toBe(true);
+    expect(statSync(fontPath).size, "handwriting font is not empty").toBeGreaterThan(1000);
+    expect(source("public/fonts/NothingYouCouldDo-OFL.txt")).toContain("SIL OPEN FONT LICENSE");
+
+    for (const [file, budget] of [
+      ["public/paper-grain-light.webp", 80_000],
+      ["public/paper-grain-dark.webp", 80_000]
+    ] as const) {
+      const asset = resolve(root, file);
+      expect(existsSync(asset), `${file} exists`).toBe(true);
+      expect(statSync(asset).size, `${file} is non-empty`).toBeGreaterThan(500);
+      expect(statSync(asset).size, `${file} respects texture budget`).toBeLessThan(budget);
+    }
+
+    const placesCss = source("src/styles/places.css");
+    for (const snippet of [
+      "@font-face",
+      'font-family: "Nothing You Could Do"',
+      'url("/fonts/nothing-you-could-do.woff2") format("woff2")',
+      "--font-hand:",
+      "--paper-texture: var(--paper-grain-light)",
+      "--paper-texture: var(--paper-grain-dark)",
+      ".paper-piece--sheet",
+      ".paper-piece--note",
+      ".paper-piece--field",
+      ".paper-piece--tab",
+      ".paper-piece--drawer",
+      ".paper-popup .leaflet-popup-content-wrapper",
+      "repeating-linear-gradient(to bottom, var(--places-stitch)"
+    ]) {
+      expect(placesCss, `places.css contains ${snippet}`).toContain(snippet);
+    }
+    expect(placesCss, "title uses the handwritten token").toMatch(
+      /\.places-title\s*\{[^}]*font-family:\s*var\(--font-hand\)/s
+    );
+    expect(placesCss, "place names use the handwritten token").toMatch(
+      /\.place-name\s*\{[^}]*font-family:\s*var\(--font-hand\)/s
+    );
+    expect(placesCss, "descriptions keep the body font").toMatch(
+      /\.place-details\s*\{[^}]*font-family:\s*var\(--font-body\)/s
+    );
+    expect(placesCss, "group headings keep the display/body hierarchy").toMatch(
+      /\.places-group\[data-group-depth="0"\][^{]*\.places-group-title\s*\{[^}]*font-family:\s*var\(--font-display\)/s
+    );
+
+    const surfacesCss = source("src/styles/surfaces.css");
+    expect(surfacesCss, "surfaces.css defines the shared paper surface").toMatch(
+      /\.paper-piece,\s*\.paper-popup \.leaflet-popup-content-wrapper(?:,[^{]+)?\s*\{/
+    );
+    for (const property of [
+      "background-color: var(--paper-base",
+      "background-image: var(--paper-image",
+      "background-size: var(--paper-size",
+      "background-position: var(--paper-pos",
+      "background-repeat: var(--paper-repeat",
+      "border: var(--paper-border",
+      "border-radius: var(--paper-radius",
+      "box-shadow: var(--paper-shadow"
+    ]) {
+      expect(surfacesCss, `paper surface uses ${property}`).toContain(property);
+    }
+
+    const explorer = source("src/components/PlacesExplorer.astro");
+    for (const snippet of [
+      "paperSurfaceVars",
+      "style={paperVars}",
+      "paper-piece paper-piece--sheet",
+      "paper-piece paper-piece--note",
+      "paper-piece paper-piece--field",
+      "paper-piece paper-piece--tab"
+    ]) {
+      expect(explorer, `PlacesExplorer.astro contains ${snippet}`).toContain(snippet);
+    }
+    const picker = source("src/components/PlacesAreaPicker.astro");
+    expect(picker, "area trigger uses paper field skin").toContain(
+      "places-area-trigger paper-piece paper-piece--field"
+    );
+    expect(picker, "area popover uses paper drawer skin").toContain(
+      "places-area-popover paper-piece paper-piece--drawer"
+    );
+    expect(source("src/scripts/places.ts"), "Leaflet popup opts into paper adapter").toContain(
+      'className: "paper-popup"'
+    );
+    expect(source("package.json"), "package exposes paper texture generator").toContain(
+      '"generate:paper": "node scripts/generate-paper-textures.mjs"'
+    );
   });
 
   it("WEB-PLACES-007: disables map animations for reduced motion and scopes interactive map styles to Places", () => {

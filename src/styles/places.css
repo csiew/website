@@ -1,4 +1,58 @@
+@font-face {
+  font-family: "Nothing You Could Do";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/nothing-you-could-do.woff2") format("woff2");
+}
+
 .places-explorer {
+  --font-hand: "Nothing You Could Do", "Bradley Hand", "Segoe Print", cursive;
+
+  --paper-rgb: 244, 238, 226;
+  --ink-rgb: 42, 33, 24;
+  --muted-rgb: 96, 80, 62;
+  --rule-rgb: 95, 72, 45;
+  --paper: rgb(var(--paper-rgb));
+  --ink: rgb(var(--ink-rgb));
+  --muted: rgb(var(--muted-rgb));
+  --rule: rgba(var(--rule-rgb), 0.24);
+
+  --places-card-paper: rgb(251, 246, 236);
+  --places-field-paper: rgb(250, 245, 234);
+  --places-paper-edge: rgba(95, 72, 45, 0.26);
+  --places-paper-edge-soft: rgba(95, 72, 45, 0.17);
+  --places-stitch: rgba(108, 79, 45, 0.42);
+  --places-paper-shadow-soft:
+    0 1px 2px rgba(69, 48, 23, 0.16),
+    0 5px 10px rgba(69, 48, 23, 0.1);
+  --places-paper-shadow-drawer:
+    0 2px 3px rgba(69, 48, 23, 0.22),
+    0 8px 18px rgba(69, 48, 23, 0.22);
+  --places-paper-shadow-field:
+    inset 0 2px 4px rgba(75, 53, 27, 0.16),
+    inset 0 0 0 1px rgba(255, 252, 244, 0.35),
+    0 1px 0 rgba(255, 252, 244, 0.68);
+  --places-paper-shadow-tab:
+    inset 0 1px 0 rgba(255, 252, 244, 0.82),
+    inset 0 -1px 0 rgba(92, 67, 38, 0.14),
+    0 1px 0 rgba(96, 69, 37, 0.28),
+    0 2px 4px rgba(69, 48, 23, 0.14);
+  --places-paper-shadow-tab-active:
+    inset 0 2px 4px rgba(69, 48, 23, 0.22),
+    inset 0 0 0 1px rgba(95, 72, 45, 0.16),
+    0 1px 0 rgba(255, 252, 244, 0.5);
+  --places-paper-radius-note: 0.46rem 0.36rem 0.44rem 0.4rem / 0.4rem 0.46rem 0.36rem 0.44rem;
+  --places-paper-radius-field: 0.34rem 0.3rem 0.38rem 0.32rem / 0.3rem 0.38rem 0.32rem 0.36rem;
+  --places-paper-radius-tab: 0.4rem 0.34rem 0.38rem 0.36rem / 0.35rem 0.4rem 0.34rem 0.38rem;
+  --places-tape-warm: rgba(232, 208, 152, 0.72);
+  --places-tape-stripe: rgba(255, 249, 232, 0.24);
+  --places-card-sheen: linear-gradient(170deg, rgba(255, 253, 247, 0.4), rgba(255, 250, 239, 0.05));
+  --places-field-sheen: linear-gradient(180deg, rgba(255, 253, 247, 0.32), rgba(255, 250, 240, 0.08));
+  --places-tab-sheen: linear-gradient(180deg, rgba(255, 253, 247, 0.42), rgba(250, 243, 229, 0.06));
+
+  --paper-texture: var(--paper-grain-light);
+
   position: relative;
   display: flex;
   flex-direction: column;
@@ -6,6 +60,153 @@
   width: 100%;
   min-width: 0;
   background: var(--paper);
+}
+
+:root[data-theme="dark"] .places-explorer {
+  --paper-rgb: 30, 26, 21;
+  --ink-rgb: 241, 233, 219;
+  --muted-rgb: 196, 183, 163;
+  --rule-rgb: 232, 217, 192;
+  --paper: rgb(var(--paper-rgb));
+  --ink: rgb(var(--ink-rgb));
+  --muted: rgb(var(--muted-rgb));
+  --rule: rgba(var(--rule-rgb), 0.24);
+
+  --places-card-paper: rgb(42, 36, 29);
+  --places-field-paper: rgb(37, 32, 25);
+  --places-paper-edge: rgba(235, 220, 196, 0.22);
+  --places-paper-edge-soft: rgba(235, 220, 196, 0.13);
+  --places-stitch: rgba(236, 219, 190, 0.32);
+  --places-paper-shadow-soft:
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 5px 12px rgba(0, 0, 0, 0.3);
+  --places-paper-shadow-drawer:
+    0 2px 4px rgba(0, 0, 0, 0.5),
+    0 9px 20px rgba(0, 0, 0, 0.42);
+  --places-paper-shadow-field:
+    inset 0 2px 5px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px rgba(255, 244, 224, 0.06),
+    0 1px 0 rgba(255, 244, 224, 0.08);
+  --places-paper-shadow-tab:
+    inset 0 1px 0 rgba(255, 244, 224, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 1px 0 rgba(0, 0, 0, 0.4),
+    0 2px 5px rgba(0, 0, 0, 0.28);
+  --places-paper-shadow-tab-active:
+    inset 0 2px 5px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(235, 220, 196, 0.12),
+    0 1px 0 rgba(255, 244, 224, 0.06);
+  --places-tape-warm: rgba(196, 164, 98, 0.42);
+  --places-tape-stripe: rgba(255, 242, 214, 0.14);
+  --places-card-sheen: linear-gradient(170deg, rgba(255, 242, 218, 0.08), rgba(255, 242, 218, 0.01));
+  --places-field-sheen: linear-gradient(180deg, rgba(255, 242, 218, 0.06), rgba(255, 242, 218, 0.01));
+  --places-tab-sheen: linear-gradient(180deg, rgba(255, 242, 218, 0.07), rgba(0, 0, 0, 0.02));
+
+  --paper-texture: var(--paper-grain-dark);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .places-explorer {
+    --paper-rgb: 30, 26, 21;
+    --ink-rgb: 241, 233, 219;
+    --muted-rgb: 196, 183, 163;
+    --rule-rgb: 232, 217, 192;
+    --paper: rgb(var(--paper-rgb));
+    --ink: rgb(var(--ink-rgb));
+    --muted: rgb(var(--muted-rgb));
+    --rule: rgba(var(--rule-rgb), 0.24);
+
+    --places-card-paper: rgb(42, 36, 29);
+    --places-field-paper: rgb(37, 32, 25);
+    --places-paper-edge: rgba(235, 220, 196, 0.22);
+    --places-paper-edge-soft: rgba(235, 220, 196, 0.13);
+    --places-stitch: rgba(236, 219, 190, 0.32);
+    --places-paper-shadow-soft:
+      0 1px 2px rgba(0, 0, 0, 0.45),
+      0 5px 12px rgba(0, 0, 0, 0.3);
+    --places-paper-shadow-drawer:
+      0 2px 4px rgba(0, 0, 0, 0.5),
+      0 9px 20px rgba(0, 0, 0, 0.42);
+    --places-paper-shadow-field:
+      inset 0 2px 5px rgba(0, 0, 0, 0.4),
+      inset 0 0 0 1px rgba(255, 244, 224, 0.06),
+      0 1px 0 rgba(255, 244, 224, 0.08);
+    --places-paper-shadow-tab:
+      inset 0 1px 0 rgba(255, 244, 224, 0.12),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+      0 1px 0 rgba(0, 0, 0, 0.4),
+      0 2px 5px rgba(0, 0, 0, 0.28);
+    --places-paper-shadow-tab-active:
+      inset 0 2px 5px rgba(0, 0, 0, 0.45),
+      inset 0 0 0 1px rgba(235, 220, 196, 0.12),
+      0 1px 0 rgba(255, 244, 224, 0.06);
+    --places-tape-warm: rgba(196, 164, 98, 0.42);
+    --places-tape-stripe: rgba(255, 242, 214, 0.14);
+    --places-card-sheen: linear-gradient(170deg, rgba(255, 242, 218, 0.08), rgba(255, 242, 218, 0.01));
+    --places-field-sheen: linear-gradient(180deg, rgba(255, 242, 218, 0.06), rgba(255, 242, 218, 0.01));
+    --places-tab-sheen: linear-gradient(180deg, rgba(255, 242, 218, 0.07), rgba(0, 0, 0, 0.02));
+
+    --paper-texture: var(--paper-grain-dark);
+  }
+}
+
+.paper-piece--sheet {
+  --paper-base: var(--paper);
+  --paper-image:
+    repeating-linear-gradient(to bottom, var(--places-stitch) 0 0.32rem, transparent 0.32rem 0.68rem),
+    linear-gradient(to left, rgba(var(--rule-rgb), 0.09), rgba(var(--rule-rgb), 0) 1.15rem),
+    var(--paper-texture, none);
+  --paper-size: 2px 100%, auto, 512px 512px;
+  --paper-pos: right 0.42rem top 0, 0 0, 0 0;
+  --paper-repeat: no-repeat, no-repeat, repeat;
+  --paper-border: 0;
+  --paper-radius: 0;
+  --paper-shadow: none;
+}
+
+.paper-piece--note,
+.paper-popup .leaflet-popup-content-wrapper {
+  --paper-base: var(--places-card-paper);
+  --paper-image: var(--places-card-sheen), var(--paper-texture, none);
+  --paper-size: auto, 384px 384px;
+  --paper-pos: 0 0, var(--card-paper-pos, 0 0);
+  --paper-repeat: no-repeat, repeat;
+  --paper-border: 1px solid var(--places-paper-edge);
+  --paper-radius: var(--places-paper-radius-note);
+  --paper-shadow: var(--places-paper-shadow-soft);
+}
+
+.paper-piece--field {
+  --paper-base: var(--places-field-paper);
+  --paper-image: var(--places-field-sheen), var(--paper-texture, none);
+  --paper-size: auto, 320px 320px;
+  --paper-pos: 0 0, 0 0;
+  --paper-repeat: no-repeat, repeat;
+  --paper-border: 1px solid var(--places-paper-edge);
+  --paper-radius: var(--places-paper-radius-field);
+  --paper-shadow: var(--places-paper-shadow-field);
+}
+
+.paper-piece--tab {
+  --paper-base: var(--places-card-paper);
+  --paper-image: var(--places-tab-sheen), var(--paper-texture, none);
+  --paper-size: auto, 320px 320px;
+  --paper-pos: 0 0, 0 0;
+  --paper-repeat: no-repeat, repeat;
+  --paper-border: 1px solid var(--places-paper-edge);
+  --paper-radius: var(--places-paper-radius-tab);
+  --paper-shadow: var(--places-paper-shadow-tab);
+}
+
+.paper-piece--drawer {
+  --paper-base: var(--places-card-paper);
+  --paper-image: var(--places-card-sheen), var(--paper-texture, none);
+  --paper-size: auto, 384px 384px;
+  --paper-pos: 0 0, 0 0;
+  --paper-repeat: no-repeat, repeat;
+  --paper-border: 1px solid var(--places-paper-edge);
+  --paper-radius: var(--places-paper-radius-note);
+  --paper-shadow: var(--places-paper-shadow-drawer);
 }
 
 .places-map-stage {
@@ -40,11 +241,9 @@
   z-index: 1;
   width: min(24rem, calc(100% - 2rem));
   margin: 0;
-  padding: 0.85rem 1rem;
+  padding: 1rem 1.15rem;
   transform: translate(-50%, -50%);
   color: var(--muted);
-  background: var(--paper);
-  border: 1px solid var(--rule);
   font-family: var(--font-body);
   font-size: 0.95rem;
   line-height: 1.45;
@@ -56,38 +255,42 @@
   min-width: 0;
   padding: 0.9rem 0.75rem 1.5rem;
   color: var(--ink);
-  background: var(--paper);
 }
 
 .places-title {
-  margin: 0 0 0.45rem;
+  margin: 0 0 0.2rem;
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: clamp(2.4rem, 6vw, 3.25rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 0.95;
+  font-family: var(--font-hand);
+  font-size: clamp(3.1rem, 8vw, 4.15rem);
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1;
   overflow-wrap: anywhere;
 }
 
 .places-intro {
-  max-width: 42ch;
   margin: 0 0 1.1rem;
+}
+
+.places-lede {
+  max-width: 42ch;
+  margin: 0;
   color: var(--muted);
   font-family: var(--font-body);
   font-size: 0.95rem;
+  font-style: italic;
   line-height: 1.45;
 }
 
 .places-controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.65rem;
+  gap: 0.7rem;
   width: 100%;
   min-width: 0;
   margin: 0 0 1.15rem;
   padding: 0 0 1.15rem;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px dashed var(--places-paper-edge);
 }
 
 .places-controls-bar {
@@ -108,30 +311,37 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
   min-height: 2.75rem;
   margin: 0;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 0.95rem;
   color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 0;
-  font-family: var(--font-body);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  line-height: 1.2;
+  font-family: var(--font-hand);
+  font-size: 1.16rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1;
   text-decoration: none;
-  text-transform: uppercase;
+  text-transform: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color var(--transition), background-color var(--transition), color var(--transition);
+  transition: transform var(--transition), filter var(--transition), box-shadow var(--transition), color var(--transition);
 }
 
 .places-filters-toggle:hover {
   color: var(--ink);
-  background: rgba(var(--ink-rgb), 0.05);
-  border-color: var(--ink);
+  filter: brightness(1.015);
+  transform: translateY(-1px);
+}
+
+.places-filters-toggle[aria-expanded="true"] {
+  --paper-shadow: var(--places-paper-shadow-tab-active);
+  transform: translateY(1px);
+}
+
+.places-filters-toggle:active {
+  --paper-shadow: var(--places-paper-shadow-tab-active);
+  transform: translateY(1px);
 }
 
 .places-filters-chevron {
@@ -152,26 +362,32 @@
 .places-filters-panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.65rem;
+  gap: 0.7rem;
   min-width: 0;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--rule);
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--places-paper-edge);
+}
+
+.places-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
 .places-controls label,
-.places-field,
 .places-field-label {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   min-width: 0;
   color: var(--muted);
-  font-family: var(--font-body);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  line-height: 1.3;
-  text-transform: uppercase;
+  font-family: var(--font-hand);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.15;
+  text-transform: none;
 }
 
 .places-controls input[type="search"],
@@ -180,18 +396,15 @@
   min-width: 0;
   min-height: 2.75rem;
   margin: 0;
-  padding: 0.5rem 0.65rem;
+  padding: 0.5rem 0.7rem;
   color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 0;
   font-family: var(--font-body);
   font-size: 1rem;
   font-weight: 500;
   letter-spacing: normal;
   line-height: 1.3;
   text-transform: none;
-  transition: border-color var(--transition), background-color var(--transition);
+  transition: border-color var(--transition), box-shadow var(--transition), filter var(--transition);
 }
 
 .places-controls input[type="search"]::placeholder {
@@ -201,7 +414,7 @@
 
 .places-controls input[type="search"]:hover,
 .places-controls select:hover {
-  border-color: rgba(var(--ink-rgb), 0.45);
+  filter: brightness(1.015);
 }
 
 .places-controls input[type="search"]:focus-visible,
@@ -223,31 +436,39 @@
   color: var(--muted);
   font-family: var(--font-body);
   font-size: 0.78rem;
+  font-style: italic;
   line-height: 1.4;
 }
 
 .places-clear {
   justify-self: start;
   min-height: 2.75rem;
-  padding: 0.5rem 0.9rem;
+  padding: 0.5rem 0.95rem;
   color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 0;
-  font-family: var(--font-body);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: 1.2;
+  font-family: var(--font-hand);
+  font-size: 1.1rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1;
   text-decoration: none;
-  text-transform: uppercase;
-  transition: border-color var(--transition), background-color var(--transition), color var(--transition);
+  text-transform: none;
+  transition: transform var(--transition), filter var(--transition), box-shadow var(--transition), color var(--transition);
 }
 
 .places-clear:hover:not(:disabled) {
   color: var(--ink);
-  background: rgba(var(--ink-rgb), 0.05);
-  border-color: var(--ink);
+  filter: brightness(1.015);
+  transform: translateY(-1px);
+}
+
+.places-clear:active:not(:disabled) {
+  --paper-shadow: var(--places-paper-shadow-tab-active);
+  transform: translateY(1px);
+}
+
+.places-clear:disabled {
+  filter: grayscale(0.15);
+  opacity: 0.55;
 }
 
 .places-area-picker {
@@ -264,11 +485,8 @@
   min-width: 0;
   min-height: 2.75rem;
   margin: 0;
-  padding: 0.5rem 0.65rem;
+  padding: 0.5rem 0.7rem;
   color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 0;
   font-family: var(--font-body);
   font-size: 1rem;
   font-weight: 500;
@@ -278,11 +496,15 @@
   text-decoration: none;
   text-transform: none;
   cursor: pointer;
-  transition: border-color var(--transition), background-color var(--transition);
+  transition: filter var(--transition), box-shadow var(--transition);
 }
 
 .places-area-trigger:hover {
-  border-color: rgba(var(--ink-rgb), 0.45);
+  filter: brightness(1.015);
+}
+
+.places-area-trigger[aria-expanded="true"] {
+  --paper-shadow: var(--places-paper-shadow-tab-active);
 }
 
 .places-area-value {
@@ -307,20 +529,16 @@
 
 .places-area-popover {
   position: absolute;
-  top: calc(100% + 0.35rem);
+  top: calc(100% + 0.4rem);
   right: 0;
   left: 0;
   z-index: 1300;
   max-height: min(18rem, 60vh);
-  padding: 0.35rem;
+  padding: 0.45rem;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 0;
-  box-shadow: 0 6px 18px rgba(var(--ink-rgb), 0.16);
 }
 
 .places-area-list,
@@ -334,7 +552,7 @@
 .places-area-children {
   margin-left: 0;
   padding-left: 0.85rem;
-  border-left: 0;
+  border-left: 1px dashed var(--places-paper-edge-soft);
 }
 
 .places-area-node {
@@ -348,6 +566,7 @@
   gap: 0.25rem;
   min-width: 0;
   min-height: 2.25rem;
+  border-radius: 0.25rem 0.32rem 0.28rem 0.34rem / 0.3rem 0.26rem 0.34rem 0.28rem;
 }
 
 .places-area-expand,
@@ -366,7 +585,7 @@
   color: var(--muted);
   background: transparent;
   border: 0;
-  border-radius: 0;
+  border-radius: 0.3rem 0.36rem 0.28rem 0.32rem;
   cursor: pointer;
   transition: color var(--transition), background-color var(--transition);
 }
@@ -401,7 +620,7 @@
   min-width: 0;
   min-height: 2.25rem;
   margin: 0;
-  padding: 0.2rem 0.35rem;
+  padding: 0.2rem 0.4rem;
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 0.9rem;
@@ -410,12 +629,12 @@
   line-height: 1.35;
   text-transform: none;
   cursor: pointer;
-  border-radius: 0;
+  border-radius: 0.25rem 0.32rem 0.28rem 0.34rem / 0.3rem 0.26rem 0.34rem 0.28rem;
   transition: background-color var(--transition);
 }
 
 .places-area-choice:hover {
-  background: rgba(var(--ink-rgb), 0.05);
+  background: rgba(var(--ink-rgb), 0.06);
 }
 
 .places-area-choice input[type="radio"] {
@@ -427,7 +646,8 @@
 }
 
 .places-area-row:has(input:checked) {
-  background: rgba(156, 130, 224, 0.16);
+  background: linear-gradient(90deg, rgba(156, 130, 224, 0.24), rgba(156, 130, 224, 0.08));
+  box-shadow: inset 2px 0 0 var(--palette-purple);
 }
 
 .places-area-row:has(input:checked) .places-area-choice {
@@ -449,8 +669,8 @@
   align-items: flex-start;
   gap: 0.75rem;
   min-width: 0;
-  margin: 0;
-  padding: 1rem 0;
+  margin: 0.25rem 0 0;
+  padding: 1rem 0.9rem;
   color: var(--muted);
   font-family: var(--font-body);
   font-size: 0.95rem;
@@ -555,43 +775,95 @@
 }
 
 .places-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
   list-style: none;
   width: 100%;
   min-width: 0;
   margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--rule);
+  padding: 0.22rem 0 0;
+  border-top: 0;
 }
 
 .place-item {
+  position: relative;
   margin: 0;
   padding: 0;
-  border-bottom: 1px solid var(--rule);
-  transition: background-color var(--transition), box-shadow var(--transition);
-}
-
-.place-item.is-selected {
-  background: rgba(156, 130, 224, 0.16);
-  box-shadow: inset 3px 0 0 var(--palette-purple);
+  border: 0;
+  transition: transform var(--transition);
 }
 
 .place-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.32rem;
   min-width: 0;
-  padding: 0.72rem 0.55rem 0.8rem;
+  padding: 0.85rem 0.85rem 0.75rem;
+  transition: transform var(--transition), filter var(--transition), box-shadow var(--transition);
+}
+
+.place-item:nth-child(3n+2) .place-card {
+  --card-paper-pos: 72px 48px;
+}
+
+.place-item:nth-child(3n) .place-card {
+  --card-paper-pos: 144px 112px;
+}
+
+.places-items .place-item:nth-child(3n+1) .place-card::before,
+.places-items .place-item:nth-child(4n+2) .place-card::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -0.38rem;
+  height: 0.78rem;
+  background:
+    repeating-linear-gradient(90deg, var(--places-tape-stripe) 0 1px, transparent 1px 4px),
+    var(--places-tape-warm);
+  border-top: 1px solid rgba(255, 252, 244, 0.45);
+  border-bottom: 1px solid rgba(82, 57, 27, 0.14);
+  box-shadow: 0 1px 2px rgba(64, 44, 20, 0.22);
+  clip-path: polygon(2% 4%, 98% 0, 100% 92%, 96% 100%, 3% 96%, 0 80%);
+  pointer-events: none;
+}
+
+.places-items .place-item:nth-child(3n+1) .place-card::before {
+  left: 1rem;
+  width: 3.1rem;
+  transform: rotate(-2.2deg);
+}
+
+.places-items .place-item:nth-child(4n+2) .place-card::after {
+  right: 1.1rem;
+  width: 2.45rem;
+  height: 0.7rem;
+  opacity: 0.85;
+  transform: rotate(1.8deg);
+}
+
+.place-item:hover .place-card {
+  filter: brightness(1.012);
+  transform: translateY(-1px);
+}
+
+.place-item.is-selected .place-card {
+  --paper-border: 1px solid color-mix(in srgb, var(--palette-purple) 68%, var(--places-paper-edge));
+  box-shadow:
+    0 0 0 2px rgba(156, 130, 224, 0.45),
+    var(--places-paper-shadow-soft);
 }
 
 .place-name {
   min-width: 0;
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
+  font-family: var(--font-hand);
+  font-size: 1.42rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.12;
   overflow-wrap: anywhere;
 }
 
@@ -602,7 +874,7 @@
   max-width: 100%;
   min-height: 2.75rem;
   margin: 0;
-  padding: 0.25rem 0;
+  padding: 0.15rem 0;
   color: var(--ink);
   background: transparent;
   border: 0;
@@ -666,7 +938,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.22rem;
+  gap: 0.2rem;
   min-width: 0;
   color: var(--muted);
   font-family: var(--font-body);
@@ -685,8 +957,8 @@
 
 .place-details .place-description {
   color: var(--ink);
-  font-size: 0.86rem;
-  line-height: 1.45;
+  font-size: 0.89rem;
+  line-height: 1.48;
 }
 
 .place-details .place-notes {
@@ -699,22 +971,25 @@
 
 .place-tags {
   list-style: none;
-  margin: 0.15rem 0 0;
+  margin: 0.22rem 0 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 0.65rem;
+  gap: 0.3rem 0.4rem;
 }
 
 .place-tags li {
   margin: 0;
-  padding: 0;
+  padding: 0.07rem 0.38rem 0.11rem;
   color: var(--muted);
+  background: rgba(var(--ink-rgb), 0.045);
+  border: 1px solid var(--places-paper-edge-soft);
+  border-radius: 0.28rem 0.34rem 0.26rem 0.32rem / 0.3rem 0.26rem 0.34rem 0.28rem;
   font-family: var(--font-body);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 650;
-  letter-spacing: 0.04em;
-  line-height: 1.4;
+  letter-spacing: 0.045em;
+  line-height: 1.35;
   text-transform: uppercase;
 }
 
@@ -727,9 +1002,13 @@
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
-  padding: 0.1rem 0;
+  padding: 0.15rem 0;
   color: var(--ink);
-  font-weight: 600;
+  font-family: var(--font-hand);
+  font-size: 1.12rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.15;
   text-decoration: underline;
   text-decoration-color: rgba(var(--muted-rgb), 0.55);
   text-decoration-thickness: 1px;
@@ -768,24 +1047,23 @@
     border-bottom: 0;
   }
 
-  .places-sidebar {
+  .places-explorer .places-sidebar {
     position: absolute;
     top: 0;
     left: 0;
     bottom: 0;
     z-index: 1100;
     width: min(20rem, 100%);
-    padding: 1.25rem 1rem;
+    padding: 1.2rem 1rem 1.5rem;
     overflow-y: auto;
     overscroll-behavior: contain;
-    background: var(--paper);
     border: 0;
     border-right: 1px solid var(--rule);
     box-shadow: none;
   }
 
   .places-title {
-    font-size: clamp(2.25rem, 3.2vw, 3rem);
+    font-size: clamp(2.8rem, 3.8vw, 3.5rem);
   }
 
   .places-map-fallback {
@@ -828,13 +1106,17 @@
   text-decoration-color: var(--ink);
 }
 
-/* Zoom control: flat paper panel with token borders and 44px touch targets. */
+/* Zoom control: paper tabs with token edges and 44px touch targets. */
 .leaflet-control-zoom {
   overflow: hidden;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 0;
-  box-shadow: 0 2px 10px rgba(var(--ink-rgb), 0.16);
+  background-color: var(--places-card-paper);
+  background-image: var(--places-card-sheen), var(--paper-texture, none);
+  background-size: auto, 320px 320px;
+  background-position: 0 0, 0 0;
+  background-repeat: no-repeat, repeat;
+  border: 1px solid var(--places-paper-edge);
+  border-radius: var(--places-paper-radius-tab);
+  box-shadow: var(--places-paper-shadow-drawer);
 }
 
 .leaflet-bar.leaflet-control-zoom a,
@@ -844,13 +1126,13 @@
   height: 2.75rem;
   padding: 0;
   color: var(--ink);
-  background-color: var(--paper);
+  background-color: transparent;
   border: 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px dashed var(--places-paper-edge);
   border-radius: 0;
-  font-family: var(--font-body);
-  font-size: 1.3rem;
-  font-weight: 700;
+  font-family: var(--font-hand);
+  font-size: 1.65rem;
+  font-weight: 400;
   line-height: 2.75rem;
   text-align: center;
   text-decoration: none;
@@ -889,7 +1171,7 @@
 .leaflet-bar.leaflet-control-zoom a[aria-disabled="true"],
 .leaflet-touch .leaflet-bar.leaflet-control-zoom a[aria-disabled="true"] {
   color: var(--muted);
-  background-color: var(--paper);
+  background-color: transparent;
   opacity: 0.5;
   cursor: default;
 }
@@ -904,12 +1186,12 @@
   .leaflet-bar.leaflet-control-zoom a,
   .leaflet-touch .leaflet-bar.leaflet-control-zoom a {
     border-bottom: 0;
-    border-right: 1px solid var(--rule);
+    border-right: 1px dashed var(--places-paper-edge);
   }
 
   .leaflet-bar.leaflet-control-zoom a:first-child,
   .leaflet-touch .leaflet-bar.leaflet-control-zoom a:first-child {
-    border-right: 1px solid var(--rule);
+    border-right: 1px dashed var(--places-paper-edge);
   }
 
   .leaflet-bar.leaflet-control-zoom a:last-child,
@@ -921,12 +1203,16 @@
 /* Attribution stays visible, readable and above the tile layer. */
 .leaflet-container .leaflet-control-attribution {
   max-width: calc(100vw - 1rem);
-  padding: 0.2rem 0.45rem;
+  padding: 0.2rem 0.5rem;
   color: var(--muted);
-  background: var(--paper);
-  border-top: 1px solid var(--rule);
-  border-left: 1px solid var(--rule);
-  border-radius: 0;
+  background-color: var(--places-card-paper);
+  background-image: var(--places-card-sheen), var(--paper-texture, none);
+  background-size: auto, 256px 256px;
+  background-position: 0 0, 0 0;
+  background-repeat: no-repeat, repeat;
+  border-top: 1px solid var(--places-paper-edge);
+  border-left: 1px solid var(--places-paper-edge);
+  border-radius: 0.4rem 0 0 0;
   box-shadow: none;
   font-family: var(--font-body);
   font-size: 0.68rem;
@@ -1100,20 +1386,16 @@
   outline-offset: 3px;
 }
 
-/* Popups use paper/ink/rule tokens so light and dark themes both stay legible. */
+/* Popups reuse the note paper skin; light and dark tokens keep them legible. */
 .leaflet-popup-content-wrapper {
   color: var(--ink);
-  background-color: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 0;
-  box-shadow: 0 6px 20px rgba(var(--ink-rgb), 0.18);
 }
 
 .leaflet-popup-tip {
   color: var(--ink);
-  background-color: var(--paper);
-  border: 1px solid var(--rule);
-  box-shadow: 0 2px 6px rgba(var(--ink-rgb), 0.12);
+  background-color: var(--places-card-paper);
+  border: 1px solid var(--places-paper-edge);
+  box-shadow: 0 2px 4px rgba(69, 48, 23, 0.16);
 }
 
 .leaflet-popup-content {
@@ -1134,8 +1416,9 @@
 
 .leaflet-popup-content .place-name {
   color: var(--ink);
-  font-size: 1.05rem;
-  line-height: 1.18;
+  font-size: 1.32rem;
+  font-weight: 400;
+  line-height: 1.15;
 }
 
 .leaflet-popup-content .place-details {
@@ -1175,12 +1458,13 @@
   background: transparent;
   border: 0;
   border-radius: 0;
-  font-family: var(--font-body);
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-family: var(--font-hand);
+  font-size: 1.8rem;
+  font-weight: 400;
   line-height: 2.75rem;
   text-align: center;
   text-decoration: none;
+  transition: color var(--transition), background-color var(--transition);
 }
 
 .leaflet-container a.leaflet-popup-close-button:hover {
@@ -1213,8 +1497,9 @@
     margin: 0.625rem 0 0 0.625rem;
     border-top: 0;
     border-left: 0;
-    border-right: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule);
+    border-right: 1px solid var(--places-paper-edge);
+    border-bottom: 1px solid var(--places-paper-edge);
+    border-radius: 0 0.4rem 0 0;
   }
 
   .leaflet-popup-content {

@@ -690,6 +690,7 @@ function initPlaces(): void {
     });
     const padding = mapPadding();
     marker.bindPopup(createPopupContent(place), {
+      className: "paper-popup",
       autoPanPaddingTopLeft: padding.topLeft,
       autoPanPaddingBottomRight: padding.bottomRight,
     });

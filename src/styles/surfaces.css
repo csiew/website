@@ -69,3 +69,18 @@
     inset 0 0 16px rgba(30, 15, 5, 0.24),
     inset 1px 1px 0 rgba(255, 242, 214, 0.2);
 }
+
+.paper-piece,
+.paper-popup .leaflet-popup-content-wrapper,
+button.paper-piece:hover,
+button.paper-piece:active {
+  isolation: isolate;
+  background-color: var(--paper-base, var(--paper, #fff));
+  background-image: var(--paper-image, none);
+  background-size: var(--paper-size, auto);
+  background-position: var(--paper-pos, 50% 50%);
+  background-repeat: var(--paper-repeat, repeat);
+  border: var(--paper-border, 0);
+  border-radius: var(--paper-radius, 0.35rem);
+  box-shadow: var(--paper-shadow, none);
+}

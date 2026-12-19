@@ -314,6 +314,7 @@ describe("home page requirements", () => {
     const surfacesCss = read("src/styles/surfaces.css");
     const baseLayout = read("src/layouts/BaseLayout.astro");
     const leatherGenerator = read("scripts/generate-leather-textures.mjs");
+    const textureGenerator = read("scripts/lib/generate-textures.mjs");
     const embroideryGenerator = read("scripts/generate-embroidery.mjs");
     const contactNames = ["LinkedIn", "GitHub", "Mastodon", "Bluesky", "Threads", "Instagram"];
     const threadPalette = ["#b69f78", "#c7b28b", "#d8c4a1", "#e9dcc0", "#f6ebd6", "#fff9ed"];
@@ -743,13 +744,31 @@ describe("home page requirements", () => {
     expect(leatherGenerator, "leather generator imports the pure renderer").toMatch(
       /import\s*\{[^}]*\brenderLeatherTexture\b[^}]*\}\s*from\s*["']\.\.\/src\/lib\/craft\/textures\/leather-render(?:\.ts)?["']/
     );
-    expect(leatherGenerator, "leather generator uses sharp to encode textures").toMatch(
+    expect(leatherGenerator, "leather generator delegates to the shared texture encoder").toMatch(
+      /import\s*\{[^}]*\bgenerateTextures\b[^}]*\}\s*from\s*["']\.\/lib\/generate-textures\.mjs["']/
+    );
+    expect(leatherGenerator, "leather generator passes the pure renderer").toMatch(
+      /render\s*:\s*renderLeatherTexture\b/
+    );
+    expect(leatherGenerator, "leather generator does not encode pixels itself").not.toMatch(
       /from\s+["']sharp["']/
     );
-    expect(leatherGenerator, "leather generator renders each manifest spec").toContain(
-      "renderLeatherTexture(spec)"
+    expect(leatherGenerator, "leather generator does not write each spec filename itself").not.toContain(
+      "spec.fileName"
     );
-    expect(leatherGenerator, "leather generator writes each spec filename").toContain("spec.fileName");
+    expect(textureGenerator, "shared texture encoder uses sharp to encode textures").toMatch(
+      /from\s+["']sharp["']/
+    );
+    expect(textureGenerator, "shared texture encoder renders each manifest spec").toContain(
+      "render(spec)"
+    );
+    expect(textureGenerator, "shared texture encoder writes each spec filename").toContain(
+      "spec.fileName"
+    );
+    expect(textureGenerator, "shared texture encoder reads texture dimensions").toContain(
+      "spec.recipe.width"
+    );
+    expect(textureGenerator, "shared texture encoder encodes WebP assets").toContain(".webp(");
     expect(leatherGenerator, "leather generator does not import the shared RNG directly").not.toMatch(
       /from\s+["'][^"']*\/rng(?:\.ts)?["']/
     );

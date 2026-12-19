@@ -695,7 +695,8 @@ test("WEB-PLACES-002: renders a visit place with notes, website and accessible l
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
       const insertion = `<p class="place-notes">${note}</p><a class="place-website" href="https://example.com/" target="_blank" rel="noreferrer" aria-label="${attrPlaceName} website">Website</a>`;
-      const cardIndex = body.indexOf('class="place-card"');
+      const cardMatch = body.match(/<article\b[^>]*\bclass="[^"]*\bplace-card\b[^"]*"[^>]*>/);
+      const cardIndex = cardMatch?.index ?? -1;
       const mapsClassIndex = body.indexOf("place-maps-link", cardIndex);
       const anchorStart = body.lastIndexOf("<a", mapsClassIndex);
       if (cardIndex < 0 || mapsClassIndex < 0 || anchorStart < cardIndex) {
@@ -2608,9 +2609,9 @@ test("WEB-PLACES-007: respects reduced motion and keeps light and dark themes le
       addressColor: colorOf(".place-address")
     };
   });
-  expect(lightColors.sidebarBackground).not.toBeNull();
-  expect(lightColors.titleColor).not.toBeNull();
-  expect(lightColors.addressColor).not.toBeNull();
+  expect(lightColors.sidebarBackground).toBe("rgb(244, 238, 226)");
+  expect(lightColors.titleColor).toBe("rgb(42, 33, 24)");
+  expect(lightColors.addressColor).toBe("rgb(96, 80, 62)");
   expect(
     contrastRatio(lightColors.titleColor ?? "", lightColors.sidebarBackground ?? ""),
     "light title contrast"
@@ -2672,8 +2673,9 @@ test("WEB-PLACES-007: respects reduced motion and keeps light and dark themes le
         : null
     };
   });
-  expect(darkColors.sidebarBackground, "dark sidebar background").toBe("rgb(17, 17, 17)");
-  expect(darkColors.titleColor, "dark sidebar title text").toBe("rgb(243, 239, 230)");
+  expect(darkColors.sidebarBackground, "dark sidebar background").toBe("rgb(30, 26, 21)");
+  expect(darkColors.titleColor, "dark sidebar title text").toBe("rgb(241, 233, 219)");
+  expect(darkColors.addressColor, "dark sidebar address text").toBe("rgb(196, 183, 163)");
   expect(
     contrastRatio(darkColors.titleColor ?? "", darkColors.sidebarBackground ?? ""),
     "dark title contrast"
@@ -2700,6 +2702,204 @@ test("WEB-PLACES-007: respects reduced motion and keeps light and dark themes le
   }
 });
 
+test("WEB-PLACES-007: styles sidebar, cards, popup and controls as a self-hosted handwritten paper journal", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoReady(page, "/places");
+
+  await expect
+    .poll(() => page.evaluate(() => document.fonts.check('16px "Nothing You Could Do"')))
+    .toBe(true);
+
+  const readStyles = (selectors: string[]) =>
+    page.evaluate((list) => {
+      const read = (selector: string) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (!element) return null;
+        const style = getComputedStyle(element);
+        return {
+          fontFamily: style.fontFamily,
+          backgroundColor: style.backgroundColor,
+          backgroundImage: style.backgroundImage,
+          boxShadow: style.boxShadow,
+          borderRadius: style.borderRadius,
+          borderRightWidth: style.borderRightWidth
+        };
+      };
+      return Object.fromEntries(list.map((selector) => [selector, read(selector)]));
+    }, selectors);
+
+  const initial = await readStyles([
+    ".places-sidebar",
+    ".places-title",
+    ".places-items .place-card",
+    ".places-items .place-item:first-child .place-card",
+    ".places-items .place-card .place-name",
+    ".places-items .place-description",
+    ".places-items .place-address",
+    ".places-items .place-maps-link",
+    ".places-group-title"
+  ]);
+
+  for (const selector of [
+    ".places-sidebar",
+    ".places-items .place-card",
+    ".places-title"
+  ]) {
+    expect(initial[selector], `${selector} exists`).not.toBeNull();
+  }
+  const sidebar = initial[".places-sidebar"];
+  const card = initial[".places-items .place-card"];
+  const title = initial[".places-title"];
+  if (!sidebar || !card || !title) return;
+
+  expect(sidebar.backgroundColor, "paper sidebar base colour").toBe("rgb(244, 238, 226)");
+  expect(sidebar.backgroundImage, "sidebar uses generated paper grain").toContain(
+    "/paper-grain-light.webp"
+  );
+  expect(sidebar.boxShadow, "sidebar stays flush without outer shadow").toBe("none");
+  expect(sidebar.borderRightWidth, "sidebar keeps the bound seam divider").toBe("1px");
+
+  expect(card.backgroundImage, "info cards use generated paper grain").toContain(
+    "/paper-grain-light.webp"
+  );
+  expect(card.boxShadow, "info cards have a paper contact shadow").not.toBe("none");
+  expect(card.borderRadius, "info cards have hand-cut corners").not.toBe("0px");
+  expect(
+    initial[".places-items .place-card .place-name"]?.fontFamily,
+    "card heading uses handwritten face"
+  ).toContain("Nothing You Could Do");
+  expect(title.fontFamily, "title uses handwritten face").toContain("Nothing You Could Do");
+
+  for (const selector of [
+    ".places-items .place-description",
+    ".places-items .place-address",
+    ".places-group-title"
+  ]) {
+    const style = initial[selector];
+    expect(style, `${selector} exists`).not.toBeNull();
+    expect(style?.fontFamily, `${selector} keeps body face`).toContain("Miranda Sans");
+    expect(style?.fontFamily, `${selector} does not use handwriting`).not.toContain(
+      "Nothing You Could Do"
+    );
+  }
+  expect(
+    initial[".places-items .place-maps-link"]?.fontFamily,
+    "map links use handwritten face"
+  ).toContain("Nothing You Could Do");
+
+  const tape = await page
+    .locator(".places-items .place-card")
+    .first()
+    .evaluate((element) => {
+      const style = getComputedStyle(element, "::before");
+      return { content: style.content, backgroundImage: style.backgroundImage };
+    });
+  expect(tape.content, "first journal card has a tape accent").toBe('""');
+  expect(tape.backgroundImage, "tape accent renders stripes over warm tape").toContain(
+    "repeating-linear-gradient"
+  );
+
+  await page.locator("[data-places-filters-toggle]").click();
+  const toggle = await readStyles([
+    ".places-filters-toggle",
+    ".places-controls input[type=\"search\"]",
+    ".places-controls select"
+  ]);
+  for (const selector of [
+    ".places-filters-toggle",
+    ".places-controls input[type=\"search\"]",
+    ".places-controls select"
+  ]) {
+    const style = toggle[selector];
+    expect(style, `${selector} exists`).not.toBeNull();
+    expect(style?.backgroundImage, `${selector} uses paper grain`).toContain(
+      "/paper-grain-light.webp"
+    );
+  }
+  expect(
+    toggle[".places-controls input[type=\"search\"]"]?.boxShadow,
+    "search field looks pressed into paper"
+  ).toContain("inset");
+
+  await page.locator("[data-places-area-trigger]").click();
+  const area = await readStyles([
+    ".places-area-trigger",
+    ".places-area-popover",
+    ".places-area-trigger-chevron"
+  ]);
+  await expect(page.locator("[data-places-area-popover]")).toBeVisible();
+  expect(area[".places-area-trigger"]?.backgroundImage, "area trigger uses paper grain").toContain(
+    "/paper-grain-light.webp"
+  );
+  expect(area[".places-area-popover"]?.backgroundImage, "area drawer uses paper grain").toContain(
+    "/paper-grain-light.webp"
+  );
+  expect(area[".places-area-popover"]?.boxShadow, "area drawer has paper shadow").not.toBe(
+    "none"
+  );
+  await page.keyboard.press("Escape");
+
+  await page.locator(".place-select").first().click();
+  const popup = page.locator(".leaflet-popup");
+  await expect(popup).toBeVisible();
+  await page.waitForTimeout(350);
+  const popupStyles = await readStyles([
+    ".leaflet-popup-content-wrapper",
+    ".leaflet-popup-content .place-name",
+    ".leaflet-popup-tip"
+  ]);
+  const wrapper = popupStyles[".leaflet-popup-content-wrapper"];
+  expect(wrapper, "popup wrapper exists").not.toBeNull();
+  if (!wrapper) return;
+  expect(wrapper.backgroundColor, "popup wrapper uses note paper colour").toBe(
+    "rgb(251, 246, 236)"
+  );
+  expect(wrapper.backgroundImage, "popup wrapper uses paper grain").toContain(
+    "/paper-grain-light.webp"
+  );
+  expect(wrapper.borderRadius, "popup wrapper has hand-cut corners").not.toBe("0px");
+  expect(wrapper.boxShadow, "popup wrapper has paper shadow").not.toBe("none");
+  expect(
+    popupStyles[".leaflet-popup-content .place-name"]?.fontFamily,
+    "popup place name uses handwritten face"
+  ).toContain("Nothing You Could Do");
+  expect(
+    popupStyles[".leaflet-popup-tip"]?.backgroundColor,
+    "popup tip matches note paper"
+  ).toBe("rgb(251, 246, 236)");
+
+  await page.evaluate(() => {
+    const button = document.querySelector<HTMLButtonElement>("footer [data-theme-cycle]");
+    button?.click();
+    button?.click();
+  });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  const dark = await readStyles([
+    ".places-sidebar",
+    ".places-items .place-card",
+    ".leaflet-popup-content-wrapper"
+  ]);
+  expect(dark[".places-sidebar"]?.backgroundColor, "dark paper sidebar").toBe("rgb(30, 26, 21)");
+  expect(dark[".places-sidebar"]?.backgroundImage, "dark sidebar uses dark paper grain").toContain(
+    "/paper-grain-dark.webp"
+  );
+  expect(dark[".places-items .place-card"]?.backgroundColor, "dark paper card").toBe(
+    "rgb(42, 36, 29)"
+  );
+  expect(dark[".places-items .place-card"]?.backgroundImage, "dark card uses dark paper grain").toContain(
+    "/paper-grain-dark.webp"
+  );
+  expect(
+    dark[".leaflet-popup-content-wrapper"]?.backgroundColor,
+    "dark popup uses dark note paper"
+  ).toBe("rgb(42, 36, 29)");
+  expect(
+    dark[".leaflet-popup-content-wrapper"]?.backgroundImage,
+    "dark popup uses dark paper grain"
+  ).toContain("/paper-grain-dark.webp");
+});
+
 test("WEB-PLACES-007: loads map assets and requests tiles only on /places", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const tileRequests: string[] = [];
@@ -2709,6 +2909,10 @@ test("WEB-PLACES-007: loads map assets and requests tiles only on /places", asyn
     tileRequests.push(route.request().url());
     await route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG });
   });
+  const journalAssets = () =>
+    resourceUrls.filter((url) =>
+      /paper-grain-(?:light|dark)\.webp|nothing-you-could-do\.woff2/i.test(url)
+    );
 
   const projectsResponse = await page.goto("/projects");
   expect(projectsResponse?.status()).toBe(200);
@@ -2719,10 +2923,19 @@ test("WEB-PLACES-007: loads map assets and requests tiles only on /places", asyn
     /leaflet|markercluster|tile\.openstreetmap\.org/i.test(url)
   );
   expect(mapAssetsOnProjects, "/projects loads no map assets").toEqual([]);
+  expect(journalAssets(), "/projects loads no places paper texture or handwriting font").toEqual(
+    []
+  );
 
   const placesResponse = await page.goto("/places");
   expect(placesResponse?.status()).toBe(200);
   await expect(page.locator('[data-places-ready="true"]')).toHaveCount(1);
   await expect(page.locator(".leaflet-container")).toBeVisible();
   await expect.poll(() => tileRequests.length).toBeGreaterThan(0);
+  await expect
+    .poll(() => journalAssets().some((url) => url.includes("/paper-grain-light.webp")))
+    .toBe(true);
+  await expect
+    .poll(() => journalAssets().some((url) => url.includes("/nothing-you-could-do.woff2")))
+    .toBe(true);
 });

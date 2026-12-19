@@ -11,12 +11,14 @@ import {
 } from "../lib/places";
 import Glyph from "./Glyph.astro";
 import PlacesAreaPicker from "./PlacesAreaPicker.astro";
+import { paperSurfaceVars } from "../lib/craft/textures";
 
 type Props = {
   places: Place[];
 };
 
 const { places } = Astro.props;
+const paperVars = paperSurfaceVars();
 const areas = buildAreaIndex(places);
 const tags = collectTags(places);
 const groups = groupPlaces(places, "area").map((country) => ({
@@ -34,7 +36,7 @@ const dataJson = JSON.stringify(places)
   .replace(/&/g, "\\u0026");
 ---
 
-<section class="places-explorer" data-places-explorer aria-label="Places">
+<section class="places-explorer" data-places-explorer aria-label="Places" style={paperVars}>
   <div class="places-map-stage">
     <div
       class="places-map"
@@ -43,12 +45,12 @@ const dataJson = JSON.stringify(places)
       aria-label="Map of places"
     >
     </div>
-    <p class="places-map-fallback" data-places-map-fallback>
+    <p class="places-map-fallback paper-piece paper-piece--note" data-places-map-fallback>
       The interactive map needs JavaScript. All places are listed alongside.
     </p>
   </div>
 
-  <aside class="places-sidebar">
+  <aside class="places-sidebar paper-piece paper-piece--sheet">
     <header class="places-intro">
       <h1 class="places-title">Places.</h1>
       <p class="places-lede">Places to visit and eat at, plotted on a map.</p>
@@ -59,6 +61,7 @@ const dataJson = JSON.stringify(places)
         <label for="places-search">Search places</label>
         <input
           id="places-search"
+          class="paper-piece paper-piece--field"
           name="q"
           type="search"
           data-places-search
@@ -69,7 +72,7 @@ const dataJson = JSON.stringify(places)
       <div class="places-controls-bar">
         <button
           type="button"
-          class="places-filters-toggle"
+          class="places-filters-toggle paper-piece paper-piece--tab"
           data-places-filters-toggle
           aria-expanded="false"
           aria-controls="places-filters-panel"
@@ -90,7 +93,7 @@ const dataJson = JSON.stringify(places)
       >
         <div class="places-field">
           <label for="places-category">Category</label>
-          <select id="places-category" name="category">
+          <select id="places-category" class="paper-piece paper-piece--field" name="category">
             <option value="">All categories</option>
             {PLACE_CATEGORIES.map((category) => (
               <option value={category}>{CATEGORY_LABELS[category]}</option>
@@ -105,7 +108,7 @@ const dataJson = JSON.stringify(places)
 
         <div class="places-field">
           <label for="places-tag">Tag</label>
-          <select id="places-tag" name="tag">
+          <select id="places-tag" class="paper-piece paper-piece--field" name="tag">
             <option value="">All tags</option>
             {tags.map((tag) => (
               <option value={tag}>{tag}</option>
@@ -115,7 +118,7 @@ const dataJson = JSON.stringify(places)
 
         <div class="places-field">
           <label for="places-group">Group by</label>
-          <select id="places-group" name="group">
+          <select id="places-group" class="paper-piece paper-piece--field" name="group">
             <option value="area" selected>Area</option>
             <option value="category">Category</option>
             <option value="none">None</option>
@@ -123,7 +126,7 @@ const dataJson = JSON.stringify(places)
         </div>
 
         <div class="places-controls-footer">
-          <button type="button" class="places-clear" data-places-clear disabled>
+          <button type="button" class="places-clear paper-piece paper-piece--tab" data-places-clear disabled>
             Clear filters
           </button>
         </div>
@@ -167,7 +170,7 @@ const dataJson = JSON.stringify(places)
                   <ul class="places-items">
                     {suburb.places.map((place) => (
                       <li class="place-item" data-place-id={place.id}>
-                        <article class="place-card">
+                        <article class="place-card paper-piece paper-piece--note">
                           <div class="place-name">
                             <button
                               type="button"
@@ -232,9 +235,9 @@ const dataJson = JSON.stringify(places)
       ))}
     </div>
 
-    <div class="places-empty" data-places-empty hidden>
+    <div class="places-empty paper-piece paper-piece--note" data-places-empty hidden>
       <p>No places match your filters.</p>
-      <button type="button" class="places-clear" data-places-clear>
+      <button type="button" class="places-clear paper-piece paper-piece--tab" data-places-clear>
         Clear filters
       </button>
     </div>

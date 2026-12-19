@@ -77,3 +77,65 @@ export function worley(
   out.f2 = f2;
   out.id = id;
 }
+
+const wrapIndex = (value: number, period: number): number => ((value % period) + period) % period;
+
+export function periodicValueNoise(
+  x: number,
+  y: number,
+  periodX: number,
+  periodY: number,
+  seed: number
+): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const x0 = wrapIndex(ix, periodX);
+  const x1 = wrapIndex(ix + 1, periodX);
+  const y0 = wrapIndex(iy, periodY);
+  const y1 = wrapIndex(iy + 1, periodY);
+  const a = hash2(x0, y0, seed);
+  const b = hash2(x1, y0, seed);
+  const c = hash2(x0, y1, seed);
+  const d = hash2(x1, y1, seed);
+  const u = smooth(fx);
+  const v = smooth(fy);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+export function periodicFbm(
+  x: number,
+  y: number,
+  periodX: number,
+  periodY: number,
+  seed: number,
+  octaves = 3
+): number {
+  let amplitude = 0.5;
+  let frequency = 1;
+  let total = 0;
+  let norm = 0;
+  for (let i = 0; i < octaves; i++) {
+    const octavePeriodX = periodX * frequency;
+    const octavePeriodY = periodY * frequency;
+    if (!Number.isInteger(octavePeriodX) || !Number.isInteger(octavePeriodY)) {
+      break;
+    }
+    total +=
+      amplitude *
+      (periodicValueNoise(
+        x * frequency,
+        y * frequency,
+        octavePeriodX,
+        octavePeriodY,
+        seed + i * 37
+      ) *
+        2 -
+        1);
+    norm += amplitude;
+    amplitude *= 0.5;
+    frequency *= 2;
+  }
+  return norm === 0 ? 0 : total / norm;
+}

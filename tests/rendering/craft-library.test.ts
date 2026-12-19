@@ -55,6 +55,8 @@ import {
   clamp01,
   fbm,
   hash2,
+  periodicFbm,
+  periodicValueNoise,
   smoothstep,
   valueNoise,
   worley
@@ -69,6 +71,14 @@ import {
   type LeatherTextureSpec
 } from "../../src/lib/craft/textures/leather";
 import { renderLeatherTexture } from "../../src/lib/craft/textures/leather-render";
+import {
+  PAPER_DARK,
+  PAPER_LIGHT,
+  PAPER_TEXTURES,
+  paperSurfaceVars,
+  type PaperTextureSpec
+} from "../../src/lib/craft/textures/paper";
+import { renderPaperTexture } from "../../src/lib/craft/textures/paper-render";
 import {
   STITCH_BORDER_LAYERS,
   buildStitchBorderPaths,
@@ -938,6 +948,100 @@ describe("craft rendering library", () => {
     }
   });
 
+  it("craft paper manifest, renderer and surface vars keep deterministic texture recipes", () => {
+    expect(PAPER_TEXTURES).toEqual([PAPER_LIGHT, PAPER_DARK]);
+    expect(PAPER_LIGHT).toMatchObject({
+      id: "light",
+      fileName: "paper-grain-light.webp",
+      url: "/paper-grain-light.webp",
+      quality: 70
+    });
+    expect(PAPER_DARK).toMatchObject({
+      id: "dark",
+      fileName: "paper-grain-dark.webp",
+      url: "/paper-grain-dark.webp",
+      quality: 70
+    });
+    for (const texture of PAPER_TEXTURES) {
+      expect(texture.recipe.width, `${texture.id} width`).toBe(512);
+      expect(texture.recipe.height, `${texture.id} height`).toBe(512);
+      expect(texture.recipe.width % texture.recipe.cloudCell, "cloud cells tile").toBe(0);
+      expect(texture.recipe.height % texture.recipe.cloudCell, "cloud cells tile").toBe(0);
+      expect(texture.recipe.fibreCount, `${texture.id} fibres`).toBeGreaterThan(0);
+      expect(texture.recipe.fleckCount, `${texture.id} flecks`).toBeGreaterThan(0);
+      expect(Number.isInteger(texture.recipe.seed), `${texture.id} seed`).toBe(true);
+      expect(texture.recipe.base).toHaveLength(3);
+      for (const channel of texture.recipe.base) {
+        expect(channel).toBeGreaterThanOrEqual(0);
+        expect(channel).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(paperSurfaceVars()).toBe(
+      '--paper-grain-light:url("/paper-grain-light.webp");--paper-grain-dark:url("/paper-grain-dark.webp")'
+    );
+
+    expect(periodicValueNoise(0.25, 0.75, 4, 4, 9)).toBe(
+      periodicValueNoise(0.25, 0.75, 4, 4, 9)
+    );
+    expect(periodicValueNoise(0, 0.25, 4, 4, 9)).toBeCloseTo(
+      periodicValueNoise(4, 0.25, 4, 4, 9),
+      10
+    );
+    expect(periodicValueNoise(0.25, 0, 4, 4, 9)).toBeCloseTo(
+      periodicValueNoise(0.25, 4, 4, 4, 9),
+      10
+    );
+    expect(Number.isFinite(periodicFbm(0.3, 0.6, 4, 4, 11, 4))).toBe(true);
+    expect(periodicFbm(0, 0.4, 4, 4, 11, 3)).toBeCloseTo(periodicFbm(4, 0.4, 4, 4, 11, 3), 10);
+
+    const spec: PaperTextureSpec = {
+      id: "light",
+      fileName: "paper-test.webp",
+      url: "/paper-test.webp",
+      quality: 70,
+      recipe: {
+        width: 64,
+        height: 64,
+        seed: 3,
+        base: [0.9, 0.85, 0.75],
+        cloudCell: 16,
+        cloudStrength: 0.05,
+        fibreCount: 18,
+        fibreLength: 10,
+        fibreStrength: 0.1,
+        fleckCount: 12,
+        fleckStrength: 0.12,
+        grainStrength: 0.04
+      }
+    };
+    const first = renderPaperTexture(spec);
+    const second = renderPaperTexture(spec);
+    expect(first).toBeInstanceOf(Uint8Array);
+    expect(first).toEqual(second);
+    expect(first).toHaveLength(spec.recipe.width * spec.recipe.height * 3);
+    let minimum = Infinity;
+    let maximum = -Infinity;
+    for (let index = 0; index < first.length; index++) {
+      expect(Number.isInteger(first[index])).toBe(true);
+      expect(first[index]).toBeGreaterThanOrEqual(0);
+      expect(first[index]).toBeLessThanOrEqual(255);
+      minimum = Math.min(minimum, first[index]);
+      maximum = Math.max(maximum, first[index]);
+    }
+    expect(maximum, "paper renderer emits texture variation").toBeGreaterThan(minimum);
+    const differentSeed = renderPaperTexture({
+      ...spec,
+      recipe: { ...spec.recipe, seed: 4 }
+    });
+    expect(differentSeed, "different paper seeds change pixels").not.toEqual(first);
+
+    const light = renderPaperTexture(PAPER_LIGHT);
+    const dark = renderPaperTexture(PAPER_DARK);
+    const mean = (pixels: Uint8Array) =>
+      pixels.reduce((sum, value) => sum + value, 0) / pixels.length;
+    expect(mean(light), "light paper is brighter than dark paper").toBeGreaterThan(mean(dark));
+  });
+
   it("craft stitch border is deterministic and returns all eight layer paths", () => {
     const layerIds: StitchLayerId[] = [
       "dimples",
@@ -1388,7 +1492,11 @@ describe("craft rendering library", () => {
       "src/lib/craft/textures/noise.ts",
       "src/lib/craft/textures/leather.ts",
       "src/lib/craft/textures/leather-render.ts",
+      "src/lib/craft/textures/paper.ts",
+      "src/lib/craft/textures/paper-render.ts",
       "src/lib/craft/textures/index.ts",
+      "scripts/lib/generate-textures.mjs",
+      "scripts/generate-paper-textures.mjs",
       "src/lib/craft/stitching/types.ts",
       "src/lib/craft/stitching/layers.ts",
       "src/lib/craft/stitching/border.ts",
@@ -1529,6 +1637,62 @@ describe("craft rendering library", () => {
     );
     expect(leatherGenerator, "leather generator has no hardcoded texture file names").not.toMatch(
       /leather-card|leather-tile-/
+    );
+    expect(leatherGenerator, "leather generator delegates encoding to the shared helper").toMatch(
+      /from\s+["']\.\/lib\/generate-textures\.mjs["']/
+    );
+    expect(leatherGenerator, "leather generator stays free of sharp").not.toMatch(
+      /from\s+["']sharp["']/
+    );
+
+    const textureGenerator = read("scripts/lib/generate-textures.mjs");
+    expect(textureGenerator, "shared texture generator imports sharp").toMatch(
+      /from\s+["']sharp["']/
+    );
+    expect(textureGenerator, "shared texture generator encodes WebP").toContain(".webp(");
+    expect(textureGenerator, "shared texture generator renders each spec").toContain("render(spec)");
+    expect(textureGenerator, "shared texture generator writes each file name").toContain(
+      "spec.fileName"
+    );
+    expect(textureGenerator, "shared texture generator uses manifest dimensions").toContain(
+      "spec.recipe.width"
+    );
+    expect(textureGenerator, "shared texture generator uses manifest quality").toContain(
+      "spec.quality"
+    );
+
+    const paperGenerator = read("scripts/generate-paper-textures.mjs");
+    expect(paperGenerator, "paper generator imports PAPER_TEXTURES").toMatch(
+      /import\s*\{[^}]*\bPAPER_TEXTURES\b[^}]*\}\s*from\s*["'][^"']*craft\/textures\/paper\.ts["']/
+    );
+    expect(paperGenerator, "paper generator imports renderPaperTexture").toMatch(
+      /import\s*\{[^}]*\brenderPaperTexture\b[^}]*\}\s*from\s*["'][^"']*craft\/textures\/paper-render\.ts["']/
+    );
+    expect(paperGenerator, "paper generator delegates encoding to the shared helper").toMatch(
+      /from\s+["']\.\/lib\/generate-textures\.mjs["']/
+    );
+    expect(paperGenerator, "paper generator stays free of sharp").not.toMatch(
+      /from\s+["']sharp["']/
+    );
+    for (const name of [
+      "createRng",
+      "hash2",
+      "periodicValueNoise",
+      "periodicFbm",
+      "renderPaperTexture"
+    ]) {
+      expect(paperGenerator, `paper generator has no local ${name} definition`).not.toMatch(
+        new RegExp(`(?:function\\s+|(?:const|let|var)\\s+)${name}\\b`)
+      );
+    }
+    expect(paperGenerator, "paper generator has no hardcoded recipe constants").not.toMatch(
+      /0\.034|0\.045|180|260|512/
+    );
+    expect(paperGenerator, "paper generator has no hardcoded texture file names").not.toMatch(
+      /paper-grain-/
+    );
+    expect(read("src/lib/craft/textures/index.ts"), "texture index re-exports paper modules").toMatch(
+      /from\s+["']\.\/paper(?:-render)?(?:\.ts)?["']/
     );
 
     const scannedSources = [...walk(resolve(root, "src")), ...walk(resolve(root, "scripts"))]

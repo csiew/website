@@ -12,6 +12,7 @@
     "dev:stop": "astro dev stop",
     "content:clear": "sh scripts/content-clear.sh",
     "generate:leather": "node scripts/generate-leather-textures.mjs",
+    "generate:paper": "node scripts/generate-paper-textures.mjs",
     "generate:embroidery": "node scripts/generate-embroidery.mjs",
     "build": "astro check && astro build",
     "build:all": "pnpm build",
