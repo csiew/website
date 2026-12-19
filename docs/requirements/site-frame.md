@@ -10,9 +10,9 @@ Depends on: None
 
 ### WEB-FRAME-001 — Shared visual tokens and display typography
 - Type: must do · Status: implemented · Priority: P0
-- Statement: `src/styles/main.css` defines paper, ink, muted and rule tokens, eight palette colour tokens (`--palette-*`), light and dark values, font stacks, gutters (`--gutter: clamp(1rem, 4vw, 2rem)`), centered content width (`--content-width: 50rem`), display size (`--display-size: clamp(1.4rem, 2.5vw, 2.4rem)`), tab radii, fillet size and band height. Inter Tight 800 is self-hosted at `/fonts/inter-tight-800.woff2`, preloaded by `BaseLayout.astro`, old olive/beige colour values are removed, and glyph fill/stroke helper classes: ink and paper helpers use fixed `#111` and `#fff` for consistent contrast in both themes, while palette helpers consume the palette tokens.
+- Statement: `src/styles/main.css` defines paper, ink, muted and rule tokens, eight palette colour tokens (`--palette-*`), light and dark values, font stacks, gutters (`--gutter: clamp(1rem, 4vw, 2rem)`), centered content width (`--content-width: 50rem`), display size (`--display-size: clamp(1.4rem, 2.5vw, 2.4rem)`), tab radii, fillet size and band height. Both the body and display stacks use self-hosted Miranda Sans variable fonts at `/fonts/miranda-sans-var.woff2` (normal) and `/fonts/miranda-sans-var-italic.woff2` (italic), covering weights 400–700; the normal face is preloaded by `BaseLayout.astro`, and the old Inter/Inter Tight font files, faces and preload are removed. Old olive/beige colour values are removed, and glyph fill/stroke helper classes: ink and paper helpers use fixed `#111` and `#fff` for consistent contrast in both themes, while palette helpers consume the palette tokens.
 - Why: The poster, tabs, glyphs and inner pages need one flat, high-contrast visual system instead of the old warm editorial palette or duplicated colour literals.
-- Code: src/styles/main.css, src/layouts/BaseLayout.astro, public/fonts/inter-tight-800.woff2
+- Code: src/styles/main.css, src/layouts/BaseLayout.astro, public/fonts/miranda-sans-var.woff2, public/fonts/miranda-sans-var-italic.woff2, public/fonts/MirandaSans-OFL.txt
 - Tests: tests/requirements/site-frame.test.ts
 - Links: related to WEB-FRAME-008, WEB-FRAME-009
 

@@ -19,7 +19,7 @@ function createRng(seed) {
 const ROOT = path.resolve(import.meta.dirname, "..");
 const ICON_SOURCE = readFileSync(path.join(ROOT, "src/lib/contact-icons.ts"), "utf8");
 const CONTACT_SOURCE = readFileSync(path.join(ROOT, "src/lib/contact.ts"), "utf8");
-const FONT_BASE64 = readFileSync(path.join(ROOT, "public/fonts/inter-tight-800.woff2")).toString("base64");
+const FONT_BASE64 = readFileSync(path.join(ROOT, "public/fonts/miranda-sans-var.woff2")).toString("base64");
 
 const LABELS = [...CONTACT_SOURCE.matchAll(/title:\s*"([^"]+)"/g)].map((match) => match[1]);
 const FILL_ICONS = ["LinkedIn", "GitHub", "Mastodon", "Bluesky", "Threads"];
@@ -133,9 +133,9 @@ function labelMaskSvg(text, view, padUnits) {
   const width = Math.round(view.width * view.scale) + PAD * 2;
   const height = Math.round(view.height * view.scale) + PAD * 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${-padUnits} ${-padUnits} ${view.width + padUnits * 2} ${view.height + padUnits * 2}">
-    <defs><style>@font-face{font-family:'Inter Tight';font-weight:800;src:url(data:font/woff2;base64,${FONT_BASE64}) format('woff2')}</style></defs>
+    <defs><style>@font-face{font-family:'Miranda Sans';font-weight:700;src:url(data:font/woff2;base64,${FONT_BASE64}) format('woff2')}</style></defs>
     <rect x="${-padUnits}" y="${-padUnits}" width="${view.width + padUnits * 2}" height="${view.height + padUnits * 2}" fill="white"/>
-    <text x="21" y="7.05" text-anchor="middle" font-family="Inter Tight" font-weight="800" font-size="7.4" letter-spacing="-0.148" fill="black">${text}</text>
+    <text x="21" y="7.05" text-anchor="middle" font-family="Miranda Sans" font-weight="800" font-size="7.4" letter-spacing="-0.148" fill="black">${text}</text>
   </svg>`;
 }
 
@@ -618,7 +618,7 @@ function previewSvg(iconData, labelData) {
     const all = item.data.tones.map((tone) => tone.d).join("");
     const underlay = item.kind === "icon"
       ? iconBaseMarkup(item.name, "#b39d77", item.data.width * 0.7)
-      : `<text x="21" y="7.05" text-anchor="middle" font-family="Inter Tight" font-weight="800" font-size="7.4" letter-spacing="-0.148" fill="#b39d77" stroke="#b39d77" stroke-width="${item.data.width * 0.6}">${item.name}</text>`;
+      : `<text x="21" y="7.05" text-anchor="middle" font-family="Miranda Sans" font-weight="800" font-size="7.4" letter-spacing="-0.148" fill="#b39d77" stroke="#b39d77" stroke-width="${item.data.width * 0.6}">${item.name}</text>`;
     body += `<g transform="translate(${tx},${ty}) scale(${scale})">
       ${underlay}
       <path d="${all}" fill="none" stroke="#5b4527" stroke-opacity="0.38" stroke-width="${item.data.width * 0.85}" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.16 0.22)"/>
@@ -627,7 +627,7 @@ function previewSvg(iconData, labelData) {
     </g>`;
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${cols * cell}" height="330">
-    <defs><style>@font-face{font-family:'Inter Tight';font-weight:800;src:url(data:font/woff2;base64,${FONT_BASE64}) format('woff2')}</style></defs>
+    <defs><style>@font-face{font-family:'Miranda Sans';font-weight:700;src:url(data:font/woff2;base64,${FONT_BASE64}) format('woff2')}</style></defs>
     <rect width="100%" height="100%" fill="#a2693f"/>
     ${body}
   </svg>`;

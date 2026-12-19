@@ -93,6 +93,15 @@ test("WEB-HOME-001: shows the three-stanza prose homepage under the yellow Home 
   await expect(page.locator(".menubar-sheet")).toBeVisible();
   await expect(page.locator(".menubar-sheet[data-ready]")).toHaveCount(1);
 
+  const fonts = await page.evaluate(() => ({
+    body: getComputedStyle(document.body).fontFamily,
+    display: getComputedStyle(document.querySelector(".home-stanza")).fontFamily,
+    loaded: document.fonts.check('400 16px "Miranda Sans"')
+  }));
+  expect(fonts.body, "body font").toContain("Miranda Sans");
+  expect(fonts.display, "display font").toContain("Miranda Sans");
+  expect(fonts.loaded, "Miranda Sans loaded").toBe(true);
+
   const bodyBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bodyBackground).toBe("rgb(255, 255, 255)");
   const mainBackground = await page
@@ -501,7 +510,7 @@ test("WEB-HOME-005: renders the hybrid leather contact card with digitally embro
     expect(label.text, `${label.name} label text`).toBe(label.name);
     expect(label.underlayFill, `${label.name} thread underlay`).toBe("rgb(179, 157, 119)");
     expect(label.shadowFill, `${label.name} cast shadow`).toBe("rgb(36, 22, 8)");
-    expect(label.font, `${label.name} display font`).toContain("Inter Tight");
+    expect(label.font, `${label.name} display font`).toContain("Miranda Sans");
     expect(label.weight, `${label.name} display weight`).toBe("800");
     expect(label.viewBox, `${label.name} label box`).toBe("0 0 42 9.2");
     expect(label.tones.length, `${label.name} angle sheen groups`).toBeGreaterThanOrEqual(2);

@@ -318,6 +318,8 @@ describe("home page requirements", () => {
     expect(embroideryGenerator, "embroidery generator uses a concentric fill field").toContain('field: "concentric"');
     expect(embroideryGenerator, "embroidery generator uses a radial wing field").toContain('field: "radial"');
     expect(embroideryGenerator, "embroidery generator emits sheen tones").toContain("const TONES = [");
+    expect(embroideryGenerator, "embroidery glyph masks use Miranda Sans").toContain("public/fonts/miranda-sans-var.woff2");
+    expect(embroideryGenerator, "old Inter Tight mask font is removed").not.toContain("inter-tight-800.woff2");
 
     const usedTones = new Set<string>();
     for (const name of contactNames) {

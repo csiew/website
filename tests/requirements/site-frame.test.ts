@@ -39,18 +39,25 @@ const ALL_GLYPH_NAMES = [
 ];
 
 describe("site frame requirements", () => {
-  it("WEB-FRAME-001: defines the paper and ink tokens, palette, display face and dark overrides", () => {
+  it("WEB-FRAME-001: defines the paper and ink tokens, palette, Miranda Sans faces and dark overrides", () => {
     const css = read("src/styles/main.css");
-    const fontFile = resolve(root, "public/fonts/inter-tight-800.woff2");
+    const fontFile = resolve(root, "public/fonts/miranda-sans-var.woff2");
+    const italicFontFile = resolve(root, "public/fonts/miranda-sans-var-italic.woff2");
 
     expect(existsSync(fontFile)).toBe(true);
     expect(existsSync(fontFile) ? statSync(fontFile).size : 0).toBeGreaterThan(0);
-    expect(existsSync(resolve(root, "public/fonts/InterTight-OFL.txt"))).toBe(true);
+    expect(existsSync(italicFontFile)).toBe(true);
+    expect(existsSync(italicFontFile) ? statSync(italicFontFile).size : 0).toBeGreaterThan(0);
+    expect(existsSync(resolve(root, "public/fonts/MirandaSans-OFL.txt"))).toBe(true);
+    expect(existsSync(resolve(root, "public/fonts/inter-tight-800.woff2"))).toBe(false);
+    expect(existsSync(resolve(root, "public/fonts/InterTight-OFL.txt"))).toBe(false);
 
     for (const snippet of [
       "@font-face",
-      'font-family: "Inter Tight"',
-      'url("/fonts/inter-tight-800.woff2") format("woff2")',
+      'font-family: "Miranda Sans"',
+      "font-weight: 400 700",
+      'url("/fonts/miranda-sans-var.woff2") format("woff2")',
+      'url("/fonts/miranda-sans-var-italic.woff2") format("woff2")',
       "--paper-rgb",
       "--ink-rgb",
       "--muted-rgb",
@@ -102,10 +109,22 @@ describe("site frame requirements", () => {
 
     expect(css, "old --shape-* tokens are removed").not.toContain("--shape-");
     expect(css, "old mobile 2vw gutter override is removed").not.toMatch(/--gutter\s*:\s*2vw/);
+    expect(css, "body stack uses Miranda Sans").toContain('--font-body: "Miranda Sans", var(--system-font);');
+    expect(css, "display stack uses Miranda Sans").toContain('--font-display: "Miranda Sans", var(--system-font);');
+    expect(css, "old Inter Google import is removed").not.toContain("family=Inter");
+    expect(css, "old Inter Tight face is removed").not.toContain("Inter Tight");
+    expect(css, "old self-hosted Inter Tight font path is removed").not.toContain("inter-tight-800.woff2");
 
-    const fontFace = css.match(/@font-face\s*\{[^}]*\}/s)?.[0] ?? "";
-    expect(fontFace, "@font-face block").not.toBe("");
-    expect(fontFace).toContain("font-weight: 800");
+    const fontFaces = css.match(/@font-face\s*\{[^}]*\}/gs) ?? [];
+    expect(fontFaces, "normal and italic @font-face blocks").toHaveLength(2);
+    expect(
+      fontFaces.some((face) => face.includes("font-style: normal") && face.includes("/fonts/miranda-sans-var.woff2")),
+      "normal Miranda Sans face"
+    ).toBe(true);
+    expect(
+      fontFaces.some((face) => face.includes("font-style: italic") && face.includes("/fonts/miranda-sans-var-italic.woff2")),
+      "italic Miranda Sans face"
+    ).toBe(true);
 
     for (const oldValue of ["50, 75, 25", "209, 155, 139", "181, 167, 151"]) {
       expect(css, oldValue).not.toContain(oldValue);
@@ -113,16 +132,17 @@ describe("site frame requirements", () => {
 
     const layout = read("src/layouts/BaseLayout.astro");
     for (const snippet of [
-      "/fonts/inter-tight-800.woff2",
+      "/fonts/miranda-sans-var.woff2",
       'as="font"',
       'type="font/woff2"'
     ]) {
       expect(layout, snippet).toContain(snippet);
     }
+    expect(layout, "old Inter Tight preload is removed").not.toContain("inter-tight-800.woff2");
 
     const preload = layout.match(/<link\b[^>]*rel="preload"[^>]*>/s)?.[0] ?? "";
     expect(preload, "font preload").not.toBe("");
-    expect(preload).toContain("/fonts/inter-tight-800.woff2");
+    expect(preload).toContain("/fonts/miranda-sans-var.woff2");
     expect(preload).toContain('as="font"');
     expect(preload).toContain('type="font/woff2"');
     expect(preload).toContain("crossorigin");

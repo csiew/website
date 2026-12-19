@@ -123,6 +123,11 @@
       "date": "2026-12-19",
       "phase": 7,
       "note": "Embroidery pass: rebuilt all six logos and labels as per-element machine embroidery with satin and tatami stitch paths, shape-following direction fields, underlay silhouettes, angle-based thread sheen tones and thread shading; tests green"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 1,
+      "note": "Switched body and display font stacks from Inter and Inter Tight to self-hosted Miranda Sans variable fonts, removed old font assets and preload, and regenerated the mirror-matched embroidery label stitches; tests green"
     }
   ]
 }
