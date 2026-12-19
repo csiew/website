@@ -1,0 +1,22 @@
+---
+interface Props {
+  showInFlow?: boolean;
+}
+
+const { showInFlow = false } = Astro.props;
+---
+
+<figure
+  class:list={["profile-card", { "profile-card--flow": showInFlow }]}
+  data-profile-card
+>
+  <img
+    class="profile-photo"
+    src="/profile-512.jpg"
+    alt="Clarence Siew"
+    width="512"
+    height="512"
+    draggable="false"
+  />
+  <span class="profile-tape" aria-hidden="true"></span>
+</figure>

@@ -669,6 +669,231 @@ test("WEB-FRAME-010: centers content and aligns menubar tabs within the constrai
   expectNear(mobile.contentLeft, 16, 1, "mobile content left");
   expectNear(mobile.firstTab?.left, 16, 1, "mobile first tab body left");
   expectNear(mobile.band?.width, 390, 1, "mobile band width");
-  expectNear(mobile.band?.left, 0, 1, "mobile band left");
+  await expect(mobile.band?.left, 0, 1, "mobile band left");
   expect(mobile.scrollWidth, "mobile no horizontal overflow").toBeLessThanOrEqual(mobile.innerWidth);
+});
+
+test("WEB-FRAME-012: links the 256px profile photo as the site favicon, updates metadata and removes the old profile photo", async ({ page }) => {
+  for (const path of ["/", "/projects", "/posts/one-year-of-tab-shelf"]) {
+    await page.goto(path);
+    const icon = page.locator('link[rel="icon"]');
+    await expect(icon, `${path} favicon count`).toHaveCount(1);
+    await expect(icon, `${path} favicon type`).toHaveAttribute("type", "image/jpeg");
+    await expect(icon, `${path} favicon sizes`).toHaveAttribute("sizes", "256x256");
+    await expect(icon, `${path} favicon href`).toHaveAttribute("href", "/profile-256.jpg");
+  }
+
+  await page.goto("/");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/profile-512\.jpg$/);
+  const structuredData = await page.locator('script[type="application/ld+json"]').allTextContents();
+  expect(structuredData.join(" "), "structured data uses the 512px profile photo").toContain(
+    "/profile-512.jpg"
+  );
+  expect(structuredData.join(" "), "structured data drops the old profile photo").not.toContain(
+    "/profile.jpg"
+  );
+
+  const faviconResponse = await page.request.get(new URL("/profile-256.jpg", page.url()).toString());
+  expect(faviconResponse.ok(), "profile-256.jpg serves").toBe(true);
+  expect(faviconResponse.headers()["content-type"], "profile-256.jpg content type").toContain("image/jpeg");
+
+  const profileResponse = await page.request.get(new URL("/profile-512.jpg", page.url()).toString());
+  expect(profileResponse.ok(), "profile-512.jpg serves").toBe(true);
+  expect(profileResponse.headers()["content-type"], "profile-512.jpg content type").toContain("image/jpeg");
+
+  const oldResponse = await page.request.get(new URL("/profile.jpg", page.url()).toString());
+  expect(oldResponse.status(), "old profile.jpg is not served").toBe(404);
+
+  const naturalSizes = await page.evaluate(async () => {
+    const read = async (src: string) => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      return { width: image.naturalWidth, height: image.naturalHeight };
+    };
+    return {
+      favicon: await read("/profile-256.jpg"),
+      profile: await read("/profile-512.jpg")
+    };
+  });
+  expect(naturalSizes.favicon, "profile-256.jpg pixel dimensions").toEqual({ width: 256, height: 256 });
+  expect(naturalSizes.profile, "profile-512.jpg pixel dimensions").toEqual({ width: 512, height: 512 });
+});
+
+test("WEB-FRAME-013: shows the taped profile card on the navbar on every desktop page and only on the home page on narrow viewports", async ({ page }) => {
+  const paths = [
+    "/",
+    "/projects",
+    "/projects/tab-shelf",
+    "/posts",
+    "/posts/one-year-of-tab-shelf",
+    "/tags/react",
+    "/does-not-exist"
+  ];
+
+  const readGeometry = () =>
+    page.evaluate(() => {
+      const box = (selector: string) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        return {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom,
+          width: rect.width,
+          height: rect.height
+        };
+      };
+      const card = document.querySelector<HTMLElement>("[data-profile-card]");
+      const main = document.querySelector<HTMLElement>("main");
+      const tape = document.querySelector<HTMLElement>(".profile-tape");
+      return {
+        viewportWidth: window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        header: box("header.menubar"),
+        main: box("main"),
+        firstStanza: box(".home-stanza"),
+        card: box("[data-profile-card]"),
+        photo: box(".profile-photo"),
+        tape: box(".profile-tape"),
+        cardDisplay: card ? getComputedStyle(card).display : "",
+        cardPosition: card ? getComputedStyle(card).position : "",
+        mainPosition: main ? getComputedStyle(main).position : "",
+        tapeBackground: tape ? getComputedStyle(tape).backgroundImage : ""
+      };
+    });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const card = page.locator("[data-profile-card]");
+  await expect(card, "home renders one profile card").toHaveCount(1);
+  await expect(card, "profile card sits between the menubar and main").toBeVisible();
+  const sitsBetweenNavbarAndMain = await page.evaluate(() => {
+    const header = document.querySelector("header.menubar");
+    const profileCard = document.querySelector("[data-profile-card]");
+    const main = document.querySelector("main#main");
+    if (!header || !profileCard || !main) return false;
+    return (
+      profileCard.parentElement === header.parentElement &&
+      Boolean(header.compareDocumentPosition(profileCard) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+      Boolean(profileCard.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING)
+    );
+  });
+  expect(sitsBetweenNavbarAndMain, "profile card sits between the menubar and main").toBe(true);
+  await expect(page.locator(".profile-photo")).toHaveAttribute("src", "/profile-512.jpg");
+  await expect(page.locator(".profile-photo")).toHaveAttribute("width", "512");
+  await expect(page.locator(".profile-photo")).toHaveAttribute("height", "512");
+  await expect(page.locator(".profile-photo")).toHaveAttribute("alt", "Clarence Siew");
+  await expect(page.locator(".profile-photo")).toHaveAttribute("draggable", "false");
+  await expect(page.locator(".profile-tape")).toHaveAttribute("aria-hidden", "true");
+  const nonInteractive = await page.locator(".profile-photo").evaluate((element) => {
+    const image = element as HTMLImageElement;
+    const cardStyle = getComputedStyle(image.closest("[data-profile-card]") as HTMLElement);
+    const imageStyle = getComputedStyle(image);
+    return {
+      draggable: image.draggable,
+      cardUserSelect: cardStyle.userSelect,
+      imageUserSelect: imageStyle.userSelect,
+      imagePointerEvents: imageStyle.pointerEvents
+    };
+  });
+  expect(nonInteractive, "profile photo is not selectable or draggable").toEqual({
+    draggable: false,
+    cardUserSelect: "none",
+    imageUserSelect: "none",
+    imagePointerEvents: "none"
+  });
+  await expect
+    .poll(() =>
+      page.locator(".profile-photo").evaluate((element) => {
+        const image = element as HTMLImageElement;
+        return image.complete ? image.naturalWidth : 0;
+      })
+    )
+    .toBe(512);
+
+  for (const [width, height] of [
+    [1024, 768],
+    [1440, 900],
+    [1920, 1080]
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const path of paths) {
+      const response = await page.goto(path);
+      if (path === "/does-not-exist") {
+        expect(response?.status(), "404 route status").toBe(404);
+      }
+      const geometry = await readGeometry();
+      const label = `${path} at ${width}px`;
+      expect(geometry.cardDisplay, `${label} card displayed`).toBe("block");
+      expect(geometry.cardPosition, `${label} card positioned on navbar`).toBe("absolute");
+      expect(geometry.mainPosition, `${label} main stays unpositioned under menubar shadow`).toBe("static");
+      expect(geometry.card, `${label} card exists`).not.toBeNull();
+      expect(geometry.main, `${label} main exists`).not.toBeNull();
+      expect(geometry.header, `${label} header exists`).not.toBeNull();
+      expect(geometry.photo, `${label} photo exists`).not.toBeNull();
+      expect(geometry.tape, `${label} tape exists`).not.toBeNull();
+      if (!geometry.card || !geometry.main || !geometry.header || !geometry.photo || !geometry.tape) continue;
+
+      expect(geometry.card.width, `${label} card width`).toBeGreaterThan(60);
+      expect(geometry.card.height, `${label} card height`).toBeGreaterThan(60);
+      expect(geometry.card.left, `${label} card stays in viewport`).toBeGreaterThanOrEqual(0);
+      expect(geometry.card.right, `${label} card left of content boundary`).toBeLessThan(geometry.main.left);
+      expect(geometry.card.left, `${label} card left of content boundary`).toBeLessThan(geometry.main.left);
+      expect(geometry.card.top, `${label} card top near navbar`).toBeGreaterThanOrEqual(0);
+      expect(geometry.card.top, `${label} card taped onto navbar`).toBeLessThan(geometry.header.bottom);
+      expect(geometry.card.bottom, `${label} card overhangs into page content`).toBeGreaterThan(geometry.main.top);
+      expect(geometry.tape.top, `${label} tape stays in viewport`).toBeGreaterThanOrEqual(0);
+      expect(geometry.tape.top, `${label} tape extends above card`).toBeLessThan(geometry.card.top);
+      expect(geometry.tape.bottom, `${label} tape overlaps card top`).toBeGreaterThan(geometry.card.top);
+      expect(geometry.tapeBackground, `${label} tape is translucent`).toMatch(/rgba\(/);
+      expect(geometry.scrollWidth, `${label} no horizontal overflow`).toBeLessThanOrEqual(geometry.viewportWidth);
+    }
+  }
+
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568]
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const path of paths) {
+      const response = await page.goto(path);
+      if (path === "/does-not-exist") {
+        expect(response?.status(), "404 route status").toBe(404);
+      }
+      const geometry = await readGeometry();
+      const label = `${path} at ${width}px`;
+      if (path !== "/") {
+        expect(geometry.cardDisplay, `${label} non-home card hidden`).toBe("none");
+        expect(geometry.scrollWidth, `${label} no horizontal overflow`).toBeLessThanOrEqual(geometry.viewportWidth);
+        continue;
+      }
+
+      expect(geometry.cardDisplay, `${label} home card displayed`).toBe("block");
+      expect(geometry.cardPosition, `${label} home card in normal flow`).toBe("relative");
+      expect(geometry.card, `${label} home card exists`).not.toBeNull();
+      expect(geometry.main, `${label} main exists`).not.toBeNull();
+      expect(geometry.header, `${label} header exists`).not.toBeNull();
+      expect(geometry.firstStanza, `${label} first stanza exists`).not.toBeNull();
+      expect(geometry.tape, `${label} tape exists`).not.toBeNull();
+      if (!geometry.card || !geometry.main || !geometry.header || !geometry.firstStanza || !geometry.tape) continue;
+
+      expect(geometry.card.top - geometry.header.bottom, `${label} card gap below navbar`).toBeGreaterThanOrEqual(24);
+      expect(geometry.card.width, `${label} larger mobile card width`).toBeGreaterThanOrEqual(140);
+      expect(geometry.card.bottom, `${label} card clear of page contents`).toBeLessThanOrEqual(geometry.firstStanza.top);
+      expect(geometry.firstStanza.top - geometry.card.bottom, `${label} content gap below card`).toBeGreaterThanOrEqual(32);
+      expect(geometry.card.left, `${label} card inside viewport left`).toBeGreaterThanOrEqual(0);
+      expect(geometry.card.right, `${label} card inside viewport right`).toBeLessThanOrEqual(geometry.viewportWidth);
+      expect(geometry.card.left, `${label} card inside main left`).toBeGreaterThanOrEqual(geometry.main.left);
+      expect(geometry.card.right, `${label} card inside main right`).toBeLessThanOrEqual(geometry.main.right);
+      expect(Math.abs((geometry.card.left + geometry.card.right) / 2 - width / 2), `${label} card centered`).toBeLessThanOrEqual(4);
+      expect(geometry.tape.top - geometry.header.bottom, `${label} tape clears navbar shadow`).toBeGreaterThanOrEqual(20);
+      expect(geometry.tape.top, `${label} tape extends above card`).toBeLessThan(geometry.card.top);
+      expect(geometry.tape.bottom, `${label} tape overlaps card top`).toBeGreaterThan(geometry.card.top);
+      expect(geometry.tapeBackground, `${label} tape is translucent`).toMatch(/rgba\(/);
+      expect(geometry.scrollWidth, `${label} no horizontal overflow`).toBeLessThanOrEqual(geometry.viewportWidth);
+    }
+  }
 });

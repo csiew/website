@@ -627,4 +627,104 @@ describe("site frame requirements", () => {
       /padding:\s*10px\s+var\(--gutter\)\s+14px/
     );
   });
+
+  it("WEB-FRAME-012: links the 256px profile photo as the favicon and removes the old profile photo", () => {
+    const layout = read("src/layouts/BaseLayout.astro");
+    const index = read("src/pages/index.astro");
+    const favicon = resolve(root, "public/profile-256.jpg");
+    const profilePhoto = resolve(root, "public/profile-512.jpg");
+
+    expect(layout, "BaseLayout links the 256px profile photo as the icon").toMatch(
+      /<link\s+rel="icon"[^>]*href="\/profile-256\.jpg"[^>]*\/>/
+    );
+    expect(layout, "favicon link declares the 256x256 size").toMatch(
+      /<link\s+rel="icon"[^>]*sizes="256x256"[^>]*\/>/
+    );
+    expect(layout, "favicon link uses image/jpeg").toMatch(
+      /<link\s+rel="icon"[^>]*type="image\/jpeg"[^>]*\/>/
+    );
+    expect(layout, "old profile.jpg favicon link is replaced").not.toContain('href="/profile.jpg"');
+    expect(index, "structured data uses the 512px profile photo").toContain(
+      'absoluteUrl("/profile-512.jpg")'
+    );
+    expect(index, "homepage social image uses the 512px profile photo").toContain(
+      'image="/profile-512.jpg"'
+    );
+    expect(index, "old profile.jpg metadata reference is removed").not.toContain("/profile.jpg");
+    expect(existsSync(favicon), "public/profile-256.jpg exists").toBe(true);
+    expect(existsSync(favicon) ? statSync(favicon).size : 0).toBeGreaterThan(0);
+    expect(existsSync(profilePhoto), "public/profile-512.jpg exists").toBe(true);
+    expect(existsSync(profilePhoto) ? statSync(profilePhoto).size : 0).toBeGreaterThan(0);
+    expect(existsSync(resolve(root, "public/profile.jpg")), "old public/profile.jpg is removed").toBe(false);
+  });
+
+  it("WEB-FRAME-013: renders the wide taped profile card on every page and the home-only flow card on narrow views", () => {
+    const profileCard = read("src/components/ProfileCard.astro");
+    const layout = read("src/layouts/BaseLayout.astro");
+    const chrome = read("src/styles/site-chrome.css");
+    const homeCss = read("src/styles/home.css");
+
+    expect(existsSync(resolve(root, "src/components/ProfileCard.astro")), "ProfileCard.astro exists").toBe(true);
+    expect(profileCard, "profile card uses the 512px photo").toContain('src="/profile-512.jpg"');
+    expect(profileCard, "profile card sets intrinsic width").toContain('width="512"');
+    expect(profileCard, "profile card sets intrinsic height").toContain('height="512"');
+    expect(profileCard, "profile card has accessible alt text").toContain('alt="Clarence Siew"');
+    expect(profileCard, "profile photo is not draggable").toContain('draggable="false"');
+    expect(profileCard, "profile card renders decorative tape").toMatch(
+      /class="profile-tape"[^>]*aria-hidden="true"|aria-hidden="true"[^>]*class="profile-tape"/
+    );
+    expect(profileCard, "profile card supports the home-only flow variant").toMatch(
+      /showInFlow\s*\?\s*boolean|showInFlow\s*\?:\s*boolean/
+    );
+    expect(profileCard, "flow variant is applied as a class").toContain("profile-card--flow");
+
+    expect(layout, "BaseLayout imports ProfileCard").toMatch(
+      /import\s+ProfileCard\s+from\s+["']\.\.\/components\/ProfileCard\.astro["']/
+    );
+    expect(layout, "BaseLayout renders ProfileCard on every page").toMatch(
+      /<ProfileCard\s+showInFlow=\{page === "home"\}\s*\/>/
+    );
+    expect(layout, "ProfileCard sits between the menubar and main").toMatch(
+      /<MenuBar\b[^>]*\/>\s*<ProfileCard\s+showInFlow=\{page === "home"\}\s*\/>\s*<main\b/s
+    );
+
+    expect(chrome, "profile card is hidden in narrow flow unless marked as home").toMatch(
+      /\.profile-card\s*\{[^}]*display:\s*none/s
+    );
+    expect(chrome, "home flow card is displayed in the narrow gap").toMatch(
+      /\.profile-card--flow\s*\{[^}]*display:\s*block/s
+    );
+    expect(chrome, "profile card has a taped paper card surface").toMatch(
+      /\.profile-card\s*\{[^}]*position:\s*relative/s
+    );
+    expect(chrome, "mobile profile card clears the navbar drop shadow").toMatch(
+      /\.profile-card\s*\{[^}]*margin:\s*2\.5rem\s+auto\s+1rem/s
+    );
+    expect(chrome, "mobile profile card is prominently sized").toMatch(
+      /\.profile-card\s*\{[^}]*width:\s*clamp\(9\.5rem,\s*48vw,\s*12rem\)/s
+    );
+    expect(chrome, "profile card cannot be selected or dragged").toMatch(
+      /\.profile-card\s*\{[^}]*user-select:\s*none[^}]*-webkit-user-drag:\s*none/s
+    );
+    expect(chrome, "profile photo cannot be selected or dragged").toMatch(
+      /\.profile-photo\s*\{[^}]*user-select:\s*none[^}]*-webkit-user-drag:\s*none[^}]*pointer-events:\s*none/s
+    );
+    expect(chrome, "profile tape overlays the top edge").toMatch(
+      /\.profile-tape\s*\{[^}]*position:\s*absolute[^}]*top:\s*-/s
+    );
+    expect(chrome, "profile tape is translucent").toMatch(/\.profile-tape\s*\{[^}]*rgba\(/s);
+    expect(chrome, "wide layout shows the card on every page").toMatch(
+      /@media\s*\(min-width:\s*64rem\)\s*\{\s*\.profile-card\s*\{[^}]*display:\s*block[^}]*position:\s*absolute/s
+    );
+    expect(chrome, "wide layout places the card left of the content boundary").toMatch(
+      /@media\s*\(min-width:\s*64rem\)\s*\{\s*\.profile-card\s*\{[^}]*right:\s*calc\(50%\s*\+\s*var\(--content-width\)\s*\/\s*2\s*\+\s*0\.75rem\)/s
+    );
+    expect(chrome, "wide layout places the card taped near the top of the navbar").toMatch(
+      /@media\s*\(min-width:\s*64rem\)\s*\{\s*\.profile-card\s*\{[^}]*top:\s*0\.85rem/s
+    );
+    expect(homeCss, "home.css no longer owns the profile card styles").not.toContain("profile-card");
+    expect(read("src/styles/main.css"), "main stays unpositioned so the menubar shadow is not clipped").not.toMatch(
+      /(?:^|\n)main\s*\{[^}]*position:\s*relative/s
+    );
+  });
 });

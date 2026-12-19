@@ -1,5 +1,6 @@
 ---
 import MenuBar from "../components/MenuBar.astro";
+import ProfileCard from "../components/ProfileCard.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import type { PageKey } from "../lib/pages";
 import { SITE, absoluteAssetUrl, absoluteUrl } from "../lib/site";
@@ -120,7 +121,7 @@ const jsonLd = structuredData
     <meta name="author" content={SITE.author} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
-    <link rel="icon" type="image/jpeg" href="/profile.jpg" />
+    <link rel="icon" type="image/jpeg" sizes="256x256" href="/profile-256.jpg" />
     <link rel="alternate" type="application/rss+xml" title={`${SITE.name} blog RSS`} href={absoluteUrl("/rss.xml")} />
     <link rel="alternate" type="application/rss+xml" title={`${SITE.name} projects RSS`} href={absoluteUrl("/projects.xml")} />
     <meta property="og:title" content={pageTitle} />
@@ -145,6 +146,7 @@ const jsonLd = structuredData
   <body>
     <div id="root">
       <MenuBar page={page} />
+      <ProfileCard showInFlow={page === "home"} />
       <main id="main" class:list={{ "main--flush": flushMain }}>
         <slot />
       </main>
