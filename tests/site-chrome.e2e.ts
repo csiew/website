@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-test("WEB-FRAME-002: shows Home, Projects and Posts tabs on every page and marks the current tab", async ({ page }) => {
+test("WEB-FRAME-002: shows Home, Projects, Posts and Places tabs on every page and marks the current tab", async ({ page }) => {
   const cases: [string, string | null][] = [
     ["/", "Home"],
     ["/projects", "Projects"],
     ["/projects/tab-shelf", "Projects"],
     ["/posts", "Posts"],
     ["/posts/one-year-of-tab-shelf", "Posts"],
+    ["/places", "Places"],
     ["/tags/react", null],
     ["/does-not-exist", null]
   ];
@@ -21,7 +22,8 @@ test("WEB-FRAME-002: shows Home, Projects and Posts tabs on every page and marks
     const links: [string, string][] = [
       ["Home", "/"],
       ["Projects", "/projects"],
-      ["Posts", "/posts"]
+      ["Posts", "/posts"],
+      ["Places", "/places"]
     ];
 
     for (const [name, href] of links) {
@@ -38,7 +40,13 @@ test("WEB-FRAME-002: shows Home, Projects and Posts tabs on every page and marks
       await expect(active).toHaveCount(0);
     }
 
-    await expect(nav.locator("a")).toHaveCount(3);
+    await expect(nav.locator("a")).toHaveCount(4);
+    await expect(nav.locator("a"), "nav tab order and text").toHaveText([
+      "Home",
+      "Projects",
+      "Posts",
+      "Places"
+    ]);
     await expect(nav.locator("button")).toHaveCount(0);
     await expect(page.locator("header.menubar button")).toHaveCount(0);
     await expect(nav.getByRole("link", { name: "Contact", exact: true })).toHaveCount(0);
@@ -56,6 +64,7 @@ test("WEB-FRAME-003: shows legal text, RSS and a single theme control in the foo
     "/projects/tab-shelf",
     "/posts",
     "/posts/tab-shelf",
+    "/places",
     "/tags/react",
     "/does-not-exist"
   ];
@@ -197,7 +206,7 @@ test("WEB-FRAME-007: gives menubar tabs, content links and footer controls a vis
     { width: 390, height: 844 }
   ]) {
     await page.setViewportSize(viewport);
-    for (const path of ["/", "/projects", "/posts", "/posts/one-year-of-tab-shelf", "/tags/react"]) {
+    for (const path of ["/", "/projects", "/posts", "/posts/one-year-of-tab-shelf", "/places", "/tags/react"]) {
       await page.goto(path);
       const noOverflowAtNarrowWidth = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
       expect(noOverflowAtNarrowWidth, `${path} at ${viewport.width}px`).toBe(true);
@@ -286,6 +295,9 @@ test("WEB-FRAME-008: colours tabs and the active band from MenuBar SVG geometry 
       const mainRect = main?.getBoundingClientRect();
       return {
         pageColour: header.style.getPropertyValue("--page-colour").trim(),
+        cssMenubarHeight: getComputedStyle(document.documentElement)
+          .getPropertyValue("--menubar-height")
+          .trim(),
         headerRect: {
           top: headerRect.top,
           bottom: headerRect.bottom,
@@ -340,24 +352,28 @@ test("WEB-FRAME-008: colours tabs and the active band from MenuBar SVG geometry 
     expect(menubar.patternHref, `${label} felt pattern href`).toBe("/felt-fibres.svg");
     expect(Math.abs(menubar.sheetRect.width - menubar.headerRect.width), `${label} sheet width`).toBeLessThanOrEqual(1);
     expect(Math.abs(menubar.sheetRect.height - menubar.headerRect.height), `${label} sheet height`).toBeLessThanOrEqual(1);
+    const menubarHeight = Number.parseFloat(menubar.cssMenubarHeight);
+    expect(menubar.cssMenubarHeight, `${label} --menubar-height is set`).not.toBe("");
+    expect(Number.isFinite(menubarHeight), `${label} --menubar-height is numeric`).toBe(true);
+    expect(Math.abs(menubarHeight - menubar.headerRect.height), `${label} --menubar-height matches header height`).toBeLessThanOrEqual(1);
     const viewBox = menubar.sheetViewBox.split(/\s+/).map(Number);
     expect(viewBox[2], `${label} viewBox width follows header`).toBeCloseTo(menubar.headerRect.width, 0);
     expect(viewBox[3], `${label} viewBox height follows header`).toBeCloseTo(menubar.headerRect.height, 0);
     const active = menubar.tabs.find((tab) => tab.active);
-    expect(menubar.tabs, `${label} tab count`).toHaveLength(3);
+    expect(menubar.tabs, `${label} tab count`).toHaveLength(4);
     const reference = active ?? menubar.tabs[0];
     expect(reference, `${label} reference tab`).toBeDefined();
     if (!reference) return;
     expect(menubar.activeStitchCount, `${label} active stitch paths`).toBe(3);
     expect(menubar.activeStitchD.length, `${label} active stitch path data`).toBeGreaterThan(20);
-    expect(menubar.inactiveStitchCount, `${label} inactive stitch paths`).toBe(active ? 6 : 9);
+    expect(menubar.inactiveStitchCount, `${label} inactive stitch paths`).toBe(active ? 9 : 12);
     if (active) {
       expect(menubar.activeDye?.style, `${label} active dye uses page colour`).toContain("var(--page-colour)");
       expect(menubar.activeDye?.d.length ?? 0, `${label} active dye path`).toBeGreaterThan(20);
     } else {
       expect(menubar.activeDye, `${label} has no active dye`).toBeNull();
     }
-    expect(menubar.inactiveDyes).toHaveLength(active ? 2 : 3);
+    expect(menubar.inactiveDyes).toHaveLength(active ? 3 : 4);
     for (const dye of menubar.inactiveDyes) {
       expect(dye.d.length, `${label} ${dye.key} dye path`).toBeGreaterThan(20);
       expect(dye.fill, `${label} ${dye.key} dye fill`).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
@@ -387,6 +403,7 @@ test("WEB-FRAME-008: colours tabs and the active band from MenuBar SVG geometry 
   }
   expect(projects?.inactiveDyes.map((dye) => [dye.key, dye.fill]).sort()).toEqual([
     ["home", "rgb(244, 210, 60)"],
+    ["places", "rgb(156, 130, 224)"],
     ["posts", "rgb(67, 198, 172)"]
   ]);
   expect(projects?.band?.width, "band is full bleed").toBe(1440);
@@ -404,6 +421,15 @@ test("WEB-FRAME-008: colours tabs and the active band from MenuBar SVG geometry 
   const home = await readMenubar(page);
   expectComputed(home, "/");
   expect(home?.pageColour).toBe("#f4d23c");
+
+  await page.goto("/places");
+  const places = await readMenubar(page);
+  expectComputed(places, "/places");
+  expect(places?.pageColour).toBe("#9c82e0");
+  expect(places?.tabs.find((tab) => tab.active)?.text).toBe("Places");
+  for (const tab of places?.tabs ?? []) {
+    expect(parseFloat(tab.paddingLeft), `/places ${tab.key} horizontal padding`).toBeGreaterThanOrEqual(23);
+  }
 
   await page.goto("/tags/react");
   const tags = await readMenubar(page);
@@ -469,8 +495,25 @@ test("WEB-FRAME-008: colours tabs and the active band from MenuBar SVG geometry 
     )
     .toBeLessThanOrEqual(1);
 
+  const resizedHeights = await page.evaluate(() => {
+    const header = document.querySelector<HTMLElement>("header.menubar");
+    if (!header) return null;
+    return {
+      cssHeight: Number.parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue("--menubar-height")
+      ),
+      headerHeight: header.getBoundingClientRect().height
+    };
+  });
+  expect(resizedHeights, "resize height snapshot").not.toBeNull();
+  expect(Number.isFinite(resizedHeights?.cssHeight), "--menubar-height is numeric").toBe(true);
+  expect(
+    Math.abs((resizedHeights?.cssHeight ?? NaN) - (resizedHeights?.headerHeight ?? NaN)),
+    "--menubar-height updates after resize"
+  ).toBeLessThanOrEqual(1);
+
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const path of ["/", "/projects", "/posts"]) {
+  for (const path of ["/", "/projects", "/posts", "/places"]) {
     await page.goto(path);
     const narrowTabs = await page.evaluate(() => {
       const tabs = document.querySelector(".menubar-tabs");
@@ -637,6 +680,15 @@ test("WEB-FRAME-010: centers content and aligns menubar tabs within the constrai
     expectNear(geometry.footerInnerRight, 1088, 1, `${path} footer inner content right`);
   }
 
+  await page.goto("/places");
+  const places = await measure(page, "page");
+  expectBox(places.main, { width: 1440, left: 0 }, places.innerWidth, "/places main");
+  expectBox(places.tabs, { width: 800, left: 320 }, places.innerWidth, "/places menubar-tabs");
+  expectBox(places.footer, { width: 800, left: 320 }, places.innerWidth, "/places footer");
+  expectNear(places.band?.width, 1440, 1, "/places band width");
+  expectNear(places.band?.left, 0, 1, "/places band left");
+  expect(places.scrollWidth, "/places no horizontal overflow").toBeLessThanOrEqual(places.innerWidth);
+
   await page.setViewportSize({ width: 1920, height: 1080 });
   const wideCases: [string, ContentKind][] = [
     ["/", "home"],
@@ -674,7 +726,7 @@ test("WEB-FRAME-010: centers content and aligns menubar tabs within the constrai
 });
 
 test("WEB-FRAME-012: links the 256px profile photo as the site favicon, updates metadata and removes the old profile photo", async ({ page }) => {
-  for (const path of ["/", "/projects", "/posts/one-year-of-tab-shelf"]) {
+  for (const path of ["/", "/projects", "/posts/one-year-of-tab-shelf", "/places"]) {
     await page.goto(path);
     const icon = page.locator('link[rel="icon"]');
     await expect(icon, `${path} favicon count`).toHaveCount(1);
@@ -813,6 +865,18 @@ test("WEB-FRAME-013: shows the taped profile card on the navbar on every desktop
       })
     )
     .toBe(512);
+
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+    [320, 568]
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/places");
+    await expect(page.locator("[data-profile-card]"), `/places at ${width}px has no profile card`).toHaveCount(0);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(overflow, `/places at ${width}px no horizontal overflow`).toBe(true);
+  }
 
   for (const [width, height] of [
     [1024, 768],

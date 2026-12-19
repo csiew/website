@@ -2,7 +2,7 @@
 
 Purpose: Present projects, posts and tags as consistent editorial indexes and readable articles below the shared menubar and page-colour bands.
 Covers: Projects and posts indexes with purposeful glyphs, project glyph frontmatter, project and post detail pages, tag pages, shared list rows, shared article typography and inner-page responsive readability.
-Does not cover: Global menubar, footer, page bands, routes and metadata, shared glyph primitives (site-frame); homepage poster and word-adjacent glyph placement (home-page); 404 page (site-frame).
+Does not cover: Global menubar, footer, page bands, routes and metadata, shared glyph primitives (site-frame); homepage poster and word-adjacent glyph placement (home-page); places data and interactive map/list exploration (places-page); 404 page (site-frame).
 Code: src/pages/projects/index.astro, src/pages/projects/[slug].astro, src/pages/posts/index.astro, src/pages/posts/[slug].astro, src/pages/tags/[tag].astro, src/components/ProjectList.astro, src/components/PostList.astro, src/components/TagList.astro, src/components/Glyph.astro, src/content.config.ts, src/content/projects, src/styles/link-list.css, src/styles/article.css, src/styles/project.css
 Depends on: site-frame
 

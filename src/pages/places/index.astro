@@ -1,0 +1,22 @@
+---
+import placesData from "../../data/places.json";
+import { validatePlaces } from "../../lib/places";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PlacesExplorer from "../../components/PlacesExplorer.astro";
+import { SITE } from "../../lib/site";
+import "leaflet/dist/leaflet.css";
+import "leaflet.markercluster/dist/MarkerCluster.Default.css";
+import "../../styles/places.css";
+
+const places = validatePlaces(placesData);
+---
+
+<BaseLayout
+  page="places"
+  fullBleedMain
+  title={`Places | ${SITE.name}`}
+  description="Places to visit and eat at, plotted on a map."
+  pathname="/places"
+>
+  <PlacesExplorer places={places} />
+</BaseLayout>

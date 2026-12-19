@@ -5,6 +5,7 @@ test("WEB-FRAME-005: builds and serves all retained canonical routes and auxilia
     "/",
     "/posts",
     "/projects",
+    "/places",
     "/rss.xml",
     "/projects.xml",
     "/robots.txt",

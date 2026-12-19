@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -11,6 +11,7 @@ describe("built routes", () => {
       "dist/index.html",
       "dist/posts/index.html",
       "dist/projects/index.html",
+      "dist/places/index.html",
       "dist/rss.xml",
       "dist/projects.xml",
       "dist/robots.txt",
@@ -35,6 +36,20 @@ describe("built routes", () => {
     const detail = read(detailPath);
     expect(detail).toMatch(/<link rel="canonical" href="[^"]*\/projects\/tab-shelf"/);
     expect(detail).toMatch(/<meta name="description" content="[^"]+"/);
+
+    const placesPath = "dist/places/index.html";
+    expect(existsSync(resolve(root, placesPath)), placesPath).toBe(true);
+    const places = read(placesPath);
+    expect(places).toMatch(/<link rel="canonical" href="https:\/\/www\.clarencesiew\.com\/places\/?"/);
+    expect(places).toContain('content="Places to visit and eat at, plotted on a map."');
+    expect(places).toMatch(/<meta property="og:title" content="[^"]*Places[^"]*"/);
+    expect(places).toContain("Places.");
+
+    const sitemaps = readdirSync(resolve(root, "dist"))
+      .filter((name) => /^sitemap.*\.xml$/.test(name))
+      .map((name) => read(`dist/${name}`))
+      .join("\n");
+    expect(sitemaps).toMatch(/https:\/\/www\.clarencesiew\.com\/places\/?</);
   });
 
   it("WEB-FRAME-005: does not emit the retired feed route or disclosure query/hash variants", () => {

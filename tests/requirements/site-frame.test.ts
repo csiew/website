@@ -26,6 +26,9 @@ const ALL_GLYPH_NAMES = [
   "archive",
   "flinders-street-station",
   "penang-island",
+  "malaysia-flag",
+  "australia-flag",
+  "penang-tree",
   "windows",
   "blocks",
   "brackets",
@@ -148,7 +151,7 @@ describe("site frame requirements", () => {
     expect(preload).toContain("crossorigin");
   });
 
-  it("WEB-FRAME-002: defines Home, Projects and Posts tabs and marks the active tab by page", () => {
+  it("WEB-FRAME-002: defines Home, Projects, Posts and Places tabs and marks the active tab by page", () => {
     expect(existsSync(resolve(root, "src/lib/pages.ts"))).toBe(true);
     expect(existsSync(resolve(root, "src/components/MenuBar.astro"))).toBe(true);
 
@@ -166,6 +169,9 @@ describe("site frame requirements", () => {
       'key: "posts"',
       'label: "Posts"',
       'href: "/posts"',
+      'key: "places"',
+      'label: "Places"',
+      'href: "/places"',
       "PAGE_META",
       "activeTab"
     ]) {
@@ -193,6 +199,7 @@ describe("site frame requirements", () => {
       ["src/pages/projects/[slug].astro", 'page="projects"'],
       ["src/pages/posts/index.astro", 'page="posts"'],
       ["src/pages/posts/[slug].astro", 'page="posts"'],
+      ["src/pages/places/index.astro", 'page="places"'],
       ["src/pages/tags/[tag].astro", 'page="tags"'],
       ["src/pages/404.astro", 'page="not-found"']
     ];
@@ -268,7 +275,7 @@ describe("site frame requirements", () => {
     expect(css).not.toMatch(/body\s*\{[^}]*user-select:\s*none/s);
   });
 
-  it("WEB-FRAME-008: maps each page key to a page colour and renders the SVG felt menubar geometry", () => {
+  it("WEB-FRAME-008: maps page keys including Places to colours, renders the SVG felt menubar geometry and publishes --menubar-height", () => {
     const pages = read("src/lib/pages.ts");
     const chrome = read("src/styles/site-chrome.css");
     const menuBar = read("src/components/MenuBar.astro");
@@ -282,6 +289,7 @@ describe("site frame requirements", () => {
       [/home:\s*\{[^}]*#f4d23c/s, "#f4d23c"],
       [/projects:\s*\{[^}]*#f06a2c/s, "#f06a2c"],
       [/posts:\s*\{[^}]*#43c6ac/s, "#43c6ac"],
+      [/places:\s*\{[^}]*#9c82e0/s, "#9c82e0"],
       [/tags:\s*\{[^}]*#6dbe4e/s, "#6dbe4e"],
       [/(?:"not-found"|'not-found'|not-found):\s*\{[^}]*#3ba6dd/s, "#3ba6dd"]
     ];
@@ -291,6 +299,7 @@ describe("site frame requirements", () => {
       expect(pages, colour).toMatch(pattern);
     }
 
+    expect(pages).toMatch(/places:\s*\{[^}]*activeTab:\s*"places"/s);
     expect(pages).toMatch(/tags:\s*\{[^}]*activeTab:\s*null/s);
     expect(pages).toMatch(/(?:"not-found"|'not-found'):\s*\{[^}]*activeTab:\s*null/s);
 
@@ -298,7 +307,7 @@ describe("site frame requirements", () => {
     const unionMatch = pages.match(/type\s+PageKey\s*=\s*([^;]+);/s);
     expect(unionMatch).not.toBeNull();
     const pageKeyUnion = unionMatch?.[1] ?? "";
-    for (const key of ["home", "projects", "posts", "tags", "not-found"]) {
+    for (const key of ["home", "projects", "posts", "places", "tags", "not-found"]) {
       expect(pageKeyUnion, key).toMatch(new RegExp(`["']${key}["']`));
     }
 
@@ -455,6 +464,9 @@ describe("site frame requirements", () => {
     expect(menubarScript, "scripts/menubar.ts rebuilds when fonts are ready").toMatch(
       /document\.fonts\?\.ready/
     );
+    expect(menubarScript, "scripts/menubar.ts publishes --menubar-height").toContain(
+      "--menubar-height"
+    );
 
     for (const snippet of [
       ".menubar-sheet",
@@ -525,6 +537,30 @@ describe("site frame requirements", () => {
     expect(penangBody, "penang-island has no blue wave").not.toContain("glyph-blue");
     expect(penangBody, "penang-island has no extra second element").not.toMatch(
       /<(?:rect|circle|line|polyline|polygon|ellipse)\b/
+    );
+
+    for (const glyphName of ["malaysia-flag", "australia-flag", "penang-tree"]) {
+      const body = glyphs.match(new RegExp(`"${glyphName}":\\s*\`([\\s\\S]*?)\``))?.[1] ?? "";
+      expect(body, `${glyphName} glyph body`).not.toBe("");
+      expect(body, `${glyphName} has at least one SVG element`).toMatch(
+        /<(?:path|rect|circle|line|polyline|polygon|ellipse)\b/
+      );
+      expect(body, `${glyphName} uses palette helper classes`).toMatch(
+        /\bglyph-(?:ink|paper|yellow|blue|orange|pink|teal|purple|green|red|stroke-[a-z]+)\b/
+      );
+    }
+    const malaysiaFlagBody = glyphs.match(/"malaysia-flag":\s*`([\s\S]*?)`/)?.[1] ?? "";
+    for (const helper of ["glyph-red", "glyph-paper", "glyph-blue", "glyph-yellow"]) {
+      expect(malaysiaFlagBody, `malaysia-flag uses ${helper}`).toContain(helper);
+    }
+    const australiaFlagBody = glyphs.match(/"australia-flag":\s*`([\s\S]*?)`/)?.[1] ?? "";
+    for (const helper of ["glyph-blue", "glyph-paper", "glyph-red"]) {
+      expect(australiaFlagBody, `australia-flag uses ${helper}`).toContain(helper);
+    }
+    const penangTreeBody = glyphs.match(/"penang-tree":\s*`([\s\S]*?)`/)?.[1] ?? "";
+    expect(penangTreeBody, "penang-tree is green").toContain("glyph-green");
+    expect(penangTreeBody, "penang-tree uses ink or yellow detail classes").toMatch(
+      /glyph-(?:ink|yellow)/
     );
 
     const flindersBody = glyphs.match(/"flinders-street-station":\s*`([\s\S]*?)`/)?.[1] ?? "";
@@ -606,6 +642,13 @@ describe("site frame requirements", () => {
       /width:\s*min\(100%,\s*var\(--content-width\)\)/
     );
     expect(mainBlock, "main is centered").toMatch(/margin:\s*0\s+auto/);
+    expect(mainBlock, "base main stays unpositioned").not.toMatch(/\bposition\s*:/);
+
+    const fullBleedBlock = mainCss.match(/main\.main--full-bleed\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(fullBleedBlock, "main.main--full-bleed rule block exists").not.toBe("");
+    expect(fullBleedBlock, "main.main--full-bleed spans full width").toMatch(/width:\s*100%/);
+    expect(fullBleedBlock, "main.main--full-bleed removes padding").toMatch(/padding:\s*0(?:\s*;|\s*})/);
+    expect(mainCss, "main.main--flush is kept").toMatch(/main\.main--flush\s*\{[^}]*padding:\s*0/s);
 
     const tabsBlock = chrome.match(/\.menubar-tabs\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(tabsBlock, ".menubar-tabs rule block exists").not.toBe("");
@@ -658,7 +701,7 @@ describe("site frame requirements", () => {
     expect(existsSync(resolve(root, "public/profile.jpg")), "old public/profile.jpg is removed").toBe(false);
   });
 
-  it("WEB-FRAME-013: renders the wide taped profile card on every page and the home-only flow card on narrow views", () => {
+  it("WEB-FRAME-013: renders the wide taped profile card on every page except Places and the home-only flow card on narrow views", () => {
     const profileCard = read("src/components/ProfileCard.astro");
     const layout = read("src/layouts/BaseLayout.astro");
     const chrome = read("src/styles/site-chrome.css");
@@ -681,11 +724,11 @@ describe("site frame requirements", () => {
     expect(layout, "BaseLayout imports ProfileCard").toMatch(
       /import\s+ProfileCard\s+from\s+["']\.\.\/components\/ProfileCard\.astro["']/
     );
-    expect(layout, "BaseLayout renders ProfileCard on every page").toMatch(
-      /<ProfileCard\s+showInFlow=\{page === "home"\}\s*\/>/
+    expect(layout, "BaseLayout skips ProfileCard on Places").toMatch(
+      /\{page !== "places" &&\s+<ProfileCard\s+showInFlow=\{page === "home"\}\s*\/>\}/
     );
-    expect(layout, "ProfileCard sits between the menubar and main").toMatch(
-      /<MenuBar\b[^>]*\/>\s*<ProfileCard\s+showInFlow=\{page === "home"\}\s*\/>\s*<main\b/s
+    expect(layout, "ProfileCard sits between the menubar and main on all other pages").toMatch(
+      /<MenuBar\b[^>]*\/>\s*\{page !== "places" &&\s+<ProfileCard\s+showInFlow=\{page === "home"\}\s*\/>\}\s*<main\b/s
     );
 
     expect(chrome, "profile card is hidden in narrow flow unless marked as home").toMatch(

@@ -70,6 +70,28 @@ header.menubar[data-menubar-ready] .menubar-band {
   outline-offset: 4px;
 }
 
+@media (max-width: 30rem) {
+  .menubar-tabs {
+    gap: 0.375rem;
+  }
+
+  .menubar-tab {
+    padding-inline: 0.9375rem;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 24rem) {
+  .menubar-tabs {
+    gap: 0.2rem;
+  }
+
+  .menubar-tab {
+    padding-inline: 0.45rem;
+    font-size: 0.85rem;
+  }
+}
+
 .menubar-band {
   height: var(--band-height);
   background: var(--page-colour);

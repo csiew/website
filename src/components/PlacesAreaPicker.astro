@@ -1,0 +1,147 @@
+---
+import type { AreaNode } from "../lib/places";
+
+type Props = {
+  areas: AreaNode[];
+};
+
+const { areas } = Astro.props;
+---
+
+<div class="places-area-picker" data-places-area-picker>
+  <button
+    type="button"
+    class="places-area-trigger"
+    id="places-area-trigger"
+    data-places-area-trigger
+    aria-expanded="false"
+    aria-controls="places-area-popover"
+    aria-labelledby="places-area-label places-area-value"
+  >
+    <span class="places-area-value" id="places-area-value" data-places-area-value>All areas</span>
+    <span class="places-area-trigger-chevron" aria-hidden="true"></span>
+  </button>
+
+  <div
+    class="places-area-popover"
+    id="places-area-popover"
+    data-places-area-popover
+    hidden
+  >
+    <div
+      class="places-area-tree"
+      data-places-area-tree
+      role="group"
+      aria-labelledby="places-area-label"
+    >
+      <ul class="places-area-list">
+        <li class="places-area-node">
+          <div class="places-area-row">
+            <label class="places-area-choice">
+              <input
+                type="radio"
+                name="area"
+                value=""
+                data-places-area-option
+                data-area-label="All areas"
+                checked
+              />
+              <span class="places-area-name">All areas</span>
+            </label>
+            <span class="places-area-expand-spacer" aria-hidden="true"></span>
+          </div>
+        </li>
+
+        {areas.map((country) => (
+          <li class="places-area-node">
+            <div class="places-area-row">
+              <label class="places-area-choice">
+                <input
+                  type="radio"
+                  name="area"
+                  value={country.key}
+                  data-places-area-option
+                  data-area-label={country.name}
+                />
+                <span class="places-area-name">{country.name}</span>
+              </label>
+              {country.children.length > 0 ? (
+                <button
+                  type="button"
+                  class="places-area-expand"
+                  data-area-expand
+                  data-area-name={country.name}
+                  aria-expanded="false"
+                  aria-label={`Expand ${country.name}`}
+                  data-area-collapse-label={`Collapse ${country.name}`}
+                >
+                  <span class="places-area-expand-icon" aria-hidden="true"></span>
+                </button>
+              ) : (
+                <span class="places-area-expand-spacer" aria-hidden="true"></span>
+              )}
+            </div>
+
+            {country.children.length > 0 && (
+              <ul class="places-area-children" data-area-children hidden>
+                {country.children.map((city) => (
+                  <li class="places-area-node">
+                    <div class="places-area-row">
+                      <label class="places-area-choice">
+                        <input
+                          type="radio"
+                          name="area"
+                          value={city.key}
+                          data-places-area-option
+                          data-area-label={`${country.name} / ${city.name}`}
+                        />
+                        <span class="places-area-name">{city.name}</span>
+                      </label>
+                      {city.children.length > 0 ? (
+                        <button
+                          type="button"
+                          class="places-area-expand"
+                          data-area-expand
+                          data-area-name={city.name}
+                          aria-expanded="false"
+                          aria-label={`Expand ${city.name}`}
+                          data-area-collapse-label={`Collapse ${city.name}`}
+                        >
+                          <span class="places-area-expand-icon" aria-hidden="true"></span>
+                        </button>
+                      ) : (
+                        <span class="places-area-expand-spacer" aria-hidden="true"></span>
+                      )}
+                    </div>
+
+                    {city.children.length > 0 && (
+                      <ul class="places-area-children" data-area-children hidden>
+                        {city.children.map((suburb) => (
+                          <li class="places-area-node">
+                            <div class="places-area-row">
+                              <label class="places-area-choice">
+                                <input
+                                  type="radio"
+                                  name="area"
+                                  value={suburb.key}
+                                  data-places-area-option
+                                  data-area-label={`${country.name} / ${city.name} / ${suburb.name}`}
+                                />
+                                <span class="places-area-name">{suburb.name}</span>
+                              </label>
+                              <span class="places-area-expand-spacer" aria-hidden="true"></span>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</div>

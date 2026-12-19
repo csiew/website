@@ -17,6 +17,7 @@ function buildMenubar(header: HTMLElement, svg: SVGSVGElement, band: HTMLElement
   const hr = header.getBoundingClientRect();
   const W = hr.width, H = hr.height;
   if (!W || !H) return;
+  document.documentElement.style.setProperty("--menubar-height", `${hr.height}px`);
   svg.setAttribute("viewBox", `0 0 ${f(W)} ${f(H)}`);
   const rel = (r: DOMRect) => ({
     left: r.left - hr.left,

@@ -282,6 +282,11 @@ main.main--flush {
   padding: 0;
 }
 
+main.main--full-bleed {
+  width: 100%;
+  padding: 0;
+}
+
 .page-title {
   margin: 0 0 clamp(1.25rem, 3vw, 2.5rem);
   color: var(--ink);

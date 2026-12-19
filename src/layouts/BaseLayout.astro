@@ -27,6 +27,7 @@ type Props = {
   structuredData?: Record<string, unknown> | Record<string, unknown>[];
   page: PageKey;
   flushMain?: boolean;
+  fullBleedMain?: boolean;
 };
 
 const {
@@ -41,7 +42,8 @@ const {
   noindex = false,
   structuredData,
   page,
-  flushMain = false
+  flushMain = false,
+  fullBleedMain = false
 } = Astro.props;
 
 const canonical = absoluteUrl(pathname);
@@ -146,8 +148,8 @@ const jsonLd = structuredData
   <body>
     <div id="root">
       <MenuBar page={page} />
-      <ProfileCard showInFlow={page === "home"} />
-      <main id="main" class:list={{ "main--flush": flushMain }}>
+      {page !== "places" && <ProfileCard showInFlow={page === "home"} />}
+      <main id="main" class:list={{ "main--flush": flushMain, "main--full-bleed": fullBleedMain }}>
         <slot />
       </main>
       <SiteFooter />

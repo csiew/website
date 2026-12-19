@@ -1,0 +1,75 @@
+{
+  "slug": "interactive-places-map",
+  "status": "complete",
+  "summary": "Add a /places page with a validated JSON data file, searchable/filterable/groupable server-rendered list, Leaflet OpenStreetMap view with clustered markers, list/map selection sync and shareable URL state, progressively enhanced without JavaScript.",
+  "phases": [
+    {
+      "number": 1,
+      "title": "Data foundation and pure logic",
+      "status": "complete",
+      "dependsOn": [],
+      "doc": "01-data-foundation.md"
+    },
+    {
+      "number": 2,
+      "title": "Shared frame, route shell and static places page",
+      "status": "complete",
+      "dependsOn": [1],
+      "doc": "02-frame-and-static-page.md"
+    },
+    {
+      "number": 3,
+      "title": "Interactive search, filters, grouping, map and URL state",
+      "status": "complete",
+      "dependsOn": [2],
+      "doc": "03-interactive-map.md"
+    }
+  ],
+  "log": [
+    {
+      "date": "2026-12-19",
+      "phase": 0,
+      "note": "Plan written"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 1,
+      "note": "Phase 1 started"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 1,
+      "note": "Completed data, validation, pure helpers, requirements and tests; review minors fixed; checks passed"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 2,
+      "note": "Phase 2 started"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 2,
+      "note": "Completed four-tab frame, full-bleed places shell/static list/no-JS fallback and requirements/tests; review minors/nits fixed; checks passed"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 3,
+      "note": "Phase 3 started"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 3,
+      "note": "Completed search/filter/group, Leaflet OSM map with clustering, selection sync, URL state, responsive/theme/a11y/no-JS tests and docs; review majors and remaining minors/nits fixed; checks passed"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 3,
+      "note": "All-phases final review started"
+    },
+    {
+      "date": "2026-12-19",
+      "phase": 3,
+      "note": "Final all-phases review clean re majors; remaining minors/nits (DOM order docs, map focus, seed-independent tests, 44px touch targets, attribution/popup/fallback polish, accessible link names, dead CSS) fixed; final build, unit 63/63, e2e 39/39, lint, typecheck pass"
+    }
+  ]
+}

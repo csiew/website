@@ -5,6 +5,9 @@ export const GLYPH_NAMES = [
   "archive",
   "flinders-street-station",
   "penang-island",
+  "malaysia-flag",
+  "australia-flag",
+  "penang-tree",
   "windows",
   "blocks",
   "brackets",
@@ -134,6 +137,50 @@ export const GLYPHS: Record<GlyphName, string> = {
   `,
   "penang-island": `
     <path class="glyph-green" d="M3.44 3.49 L4.44 5.27 L3.77 7.05 L5.66 8.83 L4.55 10.61 L5.49 18.01 L4.49 18.34 L4.55 21.12 L5.49 20.06 L8.39 20.12 L9.11 19.40 L10.61 20.73 L12 20.18 L14.28 22.40 L17.73 14 L17.78 10.94 L20.56 7.22 L17.84 5.99 L17.17 3.21 L14.17 2.99 L13.28 1.88 L11.83 1.60 L10.11 3.32 L7.61 3.82 L4.83 1.88 Z"/>
+  `,
+  "malaysia-flag": `
+    <rect class="glyph-red" x="3" y="5" width="18" height="14" rx="1"/>
+    <rect class="glyph-paper" x="3" y="6.08" width="18" height="1.08"/>
+    <rect class="glyph-paper" x="3" y="8.23" width="18" height="1.08"/>
+    <rect class="glyph-paper" x="3" y="10.38" width="18" height="1.08"/>
+    <rect class="glyph-paper" x="3" y="12.54" width="18" height="1.08"/>
+    <rect class="glyph-paper" x="3" y="14.69" width="18" height="1.08"/>
+    <rect class="glyph-paper" x="3" y="16.85" width="18" height="1.08"/>
+    <path class="glyph-blue" d="M4 5 H11.4 V13 H3 V6 A1 1 0 0 1 4 5 Z"/>
+    <circle class="glyph-yellow" cx="6.45" cy="9" r="2.3"/>
+    <circle class="glyph-blue" cx="7.35" cy="9" r="1.9"/>
+    <path class="glyph-yellow" d="M9.15 7.55 L9.28 8.42 L9.78 7.69 L9.52 8.53 L10.28 8.1 L9.69 8.74 L10.56 8.68 L9.75 9 L10.56 9.32 L9.69 9.26 L10.28 9.9 L9.52 9.47 L9.78 10.31 L9.28 9.58 L9.15 10.45 L9.02 9.58 L8.52 10.31 L8.78 9.47 L8.02 9.9 L8.61 9.26 L7.74 9.32 L8.55 9 L7.74 8.68 L8.61 8.74 L8.02 8.1 L8.78 8.53 L8.52 7.69 L9.02 8.42 Z"/>
+  `,
+  "australia-flag": `
+    <rect class="glyph-blue" x="3" y="5" width="18" height="14" rx="1"/>
+    <path class="glyph-paper" d="M3 5 L4.26 5 L12 11.02 L12 12 L10.74 12 L3 5.98 Z"/>
+    <path class="glyph-paper" d="M10.74 5 L12 5 L12 5.98 L4.26 12 L3 12 L3 11.02 Z"/>
+    <path class="glyph-red" d="M3 5 L3.49 5 L12 11.62 L12 12 L11.51 12 L3 5.38 Z"/>
+    <path class="glyph-red" d="M11.51 5 L12 5 L12 5.38 L3.49 12 L3 12 L3 11.62 Z"/>
+    <rect class="glyph-paper" x="6.55" y="5" width="1.9" height="7"/>
+    <rect class="glyph-paper" x="3" y="7.55" width="9" height="1.9"/>
+    <rect class="glyph-red" x="7.05" y="5" width="0.9" height="7"/>
+    <rect class="glyph-red" x="3" y="8.05" width="9" height="0.9"/>
+    <path class="glyph-paper" d="M7.5 13.15 L7.83 14.22 L8.87 13.81 L8.23 14.73 L9.21 15.29 L8.09 15.37 L8.26 16.48 L7.5 15.65 L6.74 16.48 L6.91 15.37 L5.79 15.29 L6.77 14.73 L6.13 13.81 L7.17 14.22 Z"/>
+    <path class="glyph-paper" d="M16.5 7.38 L16.69 8 L17.3 7.76 L16.93 8.3 L17.49 8.63 L16.84 8.67 L16.94 9.32 L16.5 8.84 L16.06 9.32 L16.16 8.67 L15.51 8.63 L16.07 8.3 L15.7 7.76 L16.31 8 Z"/>
+    <path class="glyph-paper" d="M14.3 10.38 L14.49 11 L15.1 10.76 L14.73 11.3 L15.29 11.63 L14.64 11.67 L14.74 12.32 L14.3 11.84 L13.86 12.32 L13.96 11.67 L13.31 11.63 L13.87 11.3 L13.5 10.76 L14.11 11 Z"/>
+    <path class="glyph-paper" d="M18.9 10.15 L19.1 10.79 L19.72 10.55 L19.34 11.1 L19.92 11.43 L19.25 11.48 L19.36 12.15 L18.9 11.65 L18.44 12.15 L18.55 11.48 L17.88 11.43 L18.46 11.1 L18.08 10.55 L18.7 10.79 Z"/>
+    <path class="glyph-paper" d="M16.2 14.25 L16.41 14.96 L17.1 14.68 L16.68 15.29 L17.32 15.66 L16.58 15.71 L16.7 16.44 L16.2 15.89 L15.7 16.44 L15.82 15.71 L15.08 15.66 L15.72 15.29 L15.3 14.68 L15.99 14.96 Z"/>
+    <path class="glyph-paper" d="M17.7 12.78 L17.86 13.18 L18.29 13.21 L17.96 13.48 L18.06 13.9 L17.7 13.67 L17.34 13.9 L17.44 13.48 L17.11 13.21 L17.54 13.18 Z"/>
+  `,
+  "penang-tree": `
+    <path class="glyph-green" d="M12 7 C11 5.3 11 3.4 12 2.2 C13 3.4 13 5.3 12 7 Z"/>
+    <path class="glyph-green" d="M12 7 Q8.8 3.4 4.2 3.4 Q8.2 6.4 12 7 Z"/>
+    <path class="glyph-green" d="M12 7 Q15.2 3.4 19.8 3.4 Q15.8 6.4 12 7 Z"/>
+    <path class="glyph-green" d="M12 7 Q7.6 6.4 2.8 9 Q7.8 9.6 12 7 Z"/>
+    <path class="glyph-green" d="M12 7 Q16.4 6.4 21.2 9 Q16.2 9.6 12 7 Z"/>
+    <path class="glyph-green" d="M12 7 Q8.9 8.9 5.4 11.8 Q9.4 10.5 12 7 Z"/>
+    <path class="glyph-green" d="M12 7 Q15.1 8.9 18.6 11.8 Q14.6 10.5 12 7 Z"/>
+    <path class="glyph-ink" d="M10.9 18.4 C11.3 14.4 11.3 10.6 11.8 7.1 L12.4 7.1 C12.5 10.6 12.8 14.4 13.3 18.4 Z"/>
+    <circle class="glyph-yellow" cx="11.1" cy="8.6" r="0.65"/>
+    <circle class="glyph-yellow" cx="12.9" cy="8.6" r="0.65"/>
+    <circle class="glyph-yellow" cx="12" cy="9.7" r="0.65"/>
+    <path class="glyph-green" d="M2.8 21.8 C5 18.4 8.2 17.2 12 17.2 C15.8 17.2 19 18.4 21.2 21.8 Z"/>
   `,
   windows: `
     <rect class="glyph-blue" x="2" y="3" width="14" height="11" rx="2"/>
