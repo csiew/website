@@ -18,6 +18,7 @@ const FIXTURE_PLACES = [
     latitude: 5.43,
     longitude: 100.31,
     googleMapsUrl: "https://www.google.com/maps/place/Penang+Noodle+House",
+    googleMapsShortUrl: "https://maps.app.goo.gl/penangNoodle1",
     notes: "Best char koay teow stall"
   },
   {
@@ -33,6 +34,7 @@ const FIXTURE_PLACES = [
     latitude: 5.41,
     longitude: 100.33,
     googleMapsUrl: "https://www.google.com/maps/place/Georgetown+Cafe",
+    googleMapsShortUrl: "https://maps.app.goo.gl/georgetownCafe2",
     notes: "Quiet courtyard"
   },
   {
@@ -48,6 +50,7 @@ const FIXTURE_PLACES = [
     latitude: -37.82,
     longitude: 145.03,
     googleMapsUrl: "https://www.google.com/maps/place/Place+2",
+    googleMapsShortUrl: "https://maps.app.goo.gl/brunchPlace3",
     notes: "Weekend brunch near the station",
     website: "https://example.com/place-2"
   },
@@ -64,6 +67,7 @@ const FIXTURE_PLACES = [
     latitude: -37.81,
     longitude: 144.96,
     googleMapsUrl: "https://www.google.com/maps/place/Place+10",
+    googleMapsShortUrl: "https://maps.app.goo.gl/galleryPlace4",
     notes: "Modern art gallery"
   },
   {
@@ -79,6 +83,7 @@ const FIXTURE_PLACES = [
     latitude: -23.55,
     longitude: -46.63,
     googleMapsUrl: "https://www.google.com/maps/place/Cafe+Central",
+    googleMapsShortUrl: "https://maps.app.goo.gl/cafeCentral5",
     notes: "Espresso counter"
   }
 ];
@@ -99,6 +104,7 @@ function basePlace(overrides: Record<string, unknown> = {}): Record<string, unkn
     latitude: 5.43,
     longitude: 100.31,
     googleMapsUrl: "https://www.google.com/maps/place/Sample+Place/data=!4m2!3m1!1s0x0:0x0",
+    googleMapsShortUrl: "https://maps.app.goo.gl/samplePlace123",
     notes: "",
     ...overrides
   };
@@ -177,6 +183,17 @@ describe("Places data and pure helpers", () => {
     expect(rawPlaces.length, "places data is non-empty").toBeGreaterThan(0);
     expect(places).toHaveLength(rawPlaces.length);
     expect(new Set(ids(places)).size, "place ids are unique").toBe(places.length);
+    expect(
+      new Set(places.map((place) => place.googleMapsShortUrl)).size,
+      "Google Maps share links are unique"
+    ).toBe(places.length);
+
+    for (const place of places) {
+      expect(place.address, `${place.id} is not a locality-only line`).not.toMatch(
+        /^(?:Pulau Tikus|Dato Keramat|Sungai Pinang|Hawthorn|Melbourne CBD|Jeti Baru|Carlton|Carlton North|Fitzroy), /
+      );
+      expect(place.address, `${place.id} includes a street-level address`).toMatch(/\d/);
+    }
 
     for (const place of places) {
       for (const field of [
@@ -207,6 +224,20 @@ describe("Places data and pure helpers", () => {
       expect(place.longitude).toBeLessThanOrEqual(180);
 
       expect(new URL(place.googleMapsUrl).protocol, "googleMapsUrl is https").toBe("https:");
+      const shortUrl = new URL(place.googleMapsShortUrl);
+      expect(shortUrl.protocol, "googleMapsShortUrl is https").toBe("https:");
+      if (shortUrl.hostname === "goo.gl") {
+        expect(shortUrl.pathname, "googleMapsShortUrl has a legacy Maps share path").toMatch(
+          /^\/maps\/[A-Za-z0-9_-]+\/?$/
+        );
+      } else {
+        expect(shortUrl.hostname, "googleMapsShortUrl uses an allowed share-link host").toBe(
+          "maps.app.goo.gl"
+        );
+        expect(shortUrl.pathname, "googleMapsShortUrl has a share code").toMatch(
+          /^\/[A-Za-z0-9_-]+\/?$/
+        );
+      }
 
       expect(Array.isArray(place.tags), "tags is an array").toBe(true);
       expect(new Set(place.tags).size, "tags are unique").toBe(place.tags.length);
@@ -303,6 +334,34 @@ describe("Places data and pure helpers", () => {
     }
     expectInvalid([basePlace({ website: 42 })], /website/i);
 
+    const missingShortUrl = basePlace();
+    delete missingShortUrl.googleMapsShortUrl;
+    expectInvalid([missingShortUrl], /googleMapsShortUrl/i);
+    for (const googleMapsShortUrl of ["", "   ", 42, null]) {
+      expectInvalid([basePlace({ googleMapsShortUrl })], /googleMapsShortUrl/i);
+    }
+    for (const googleMapsShortUrl of [
+      "http://maps.app.goo.gl/abc123",
+      "https://maps.app.goo.gl.evil.com/abc123",
+      "https://maps.app.goo.gl/",
+      "https://maps.app.goo.gl//",
+      "https://maps.app.goo.gl/a/b",
+      "https://goo.gl/abc123",
+      "https://goo.gl/maps/",
+      "https://goo.gl/maps//",
+      "https://www.google.com/maps/place/X",
+      "https://example.com/abc123",
+      "not a url"
+    ]) {
+      expectInvalid([basePlace({ googleMapsShortUrl })], /googleMapsShortUrl/i);
+    }
+    for (const googleMapsShortUrl of [
+      "https://maps.app.goo.gl/abc123",
+      "https://goo.gl/maps/abc123"
+    ]) {
+      expect(current.validatePlaces([basePlace({ googleMapsShortUrl })])).toHaveLength(1);
+    }
+
     expectInvalid(
       [
         basePlace({ id: "sao-one", country: "Brazil", city: "São Paulo", suburb: "Pinheiros" }),
@@ -358,6 +417,7 @@ describe("Places data and pure helpers", () => {
         city: "  George Town  ",
         suburb: "  Pulau Tikus  ",
         address: "  Pulau Tikus, George Town  ",
+        googleMapsShortUrl: "  https://maps.app.goo.gl/samplePlace123  ",
         notes: "  Try the queue  ",
         website: "  https://example.com/cafe  "
       })
@@ -378,6 +438,7 @@ describe("Places data and pure helpers", () => {
       latitude: 5.43,
       longitude: 100.31,
       googleMapsUrl: "https://www.google.com/maps/place/Sample+Place/data=!4m2!3m1!1s0x0:0x0",
+      googleMapsShortUrl: "https://maps.app.goo.gl/samplePlace123",
       notes: "Try the queue",
       website: "https://example.com/cafe"
     });
@@ -1009,6 +1070,7 @@ describe("Places data and pure helpers", () => {
       "data-place-id",
       "place-select",
       "place-name-link",
+      "place-address",
       "place-details",
       "place-maps-link",
       'target="_blank"',
@@ -1049,6 +1111,25 @@ describe("Places data and pure helpers", () => {
     );
     expect(explorer, `${explorerPath} outputs place.description inside .place-description`).toMatch(
       /class="place-description"[^>]*>\s*\{place\.description\}\s*</s
+    );
+    expect(explorer, `${explorerPath} outputs place.address inside .place-address`).toMatch(
+      /class="place-address"[^>]*>\s*\{place\.address\}\s*</s
+    );
+    const addressMarkupIndex = explorer.indexOf('class="place-address"');
+    const detailsMarkupIndex = explorer.indexOf('class="place-details"');
+    const nameMarkupIndex = explorer.indexOf('class="place-name"');
+    expect(addressMarkupIndex, `${explorerPath} renders place-address`).toBeGreaterThan(-1);
+    expect(
+      nameMarkupIndex,
+      `${explorerPath} renders address after the card title`
+    ).toBeLessThan(addressMarkupIndex);
+    expect(
+      addressMarkupIndex,
+      `${explorerPath} renders address before .place-details`
+    ).toBeLessThan(detailsMarkupIndex);
+    const detailsMarkup = explorer.slice(detailsMarkupIndex, explorer.indexOf("</div>", detailsMarkupIndex));
+    expect(detailsMarkup, `${explorerPath} keeps address out of .place-details`).not.toContain(
+      "place-address"
     );
 
     expect(explorer, `${explorerPath} imports PlacesAreaPicker`).toMatch(
@@ -1178,6 +1259,12 @@ describe("Places data and pure helpers", () => {
     );
     expect(placesCss, `${placesCssPath} styles .place-website`).toMatch(
       /\.place-website(?![-\w])/
+    );
+    expect(placesCss, `${placesCssPath} styles street address as small print`).toMatch(
+      /\.place-address\s*\{[^}]*font-size:\s*0\.74rem/s
+    );
+    expect(placesCss, `${placesCssPath} does not hide place address`).not.toMatch(
+      /\.place-address\s*\{[^}]*display:\s*none/s
     );
     expect(placesCss, `${placesCssPath} does not use dead .place-website-link`).not.toContain(
       ".place-website-link"

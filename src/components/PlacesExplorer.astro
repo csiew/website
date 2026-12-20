@@ -189,9 +189,9 @@ const dataJson = JSON.stringify(places)
                               {place.name}
                             </a>
                           </div>
+                          <p class="place-address">{place.address}</p>
                           <div class="place-details">
                             <p class="place-description">{place.description}</p>
-                            <p class="place-address">{place.address}</p>
                             {place.tags.length > 0 && (
                               <ul class="place-tags" aria-label={`${place.name} tags`}>
                                 {place.tags.map((tag) => (

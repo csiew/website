@@ -42,23 +42,27 @@ The script resolves short links (`maps.app.goo.gl`, `goo.gl/maps`) with a mobile
 }
 ```
 
-Use `latitude`/`longitude` from the pin (`!8m2!3d…!4d…`), never `viewportCenter` (`@lat,lng`). Use `canonicalUrl` as `googleMapsUrl`; it strips tracking parameters such as `entry`, `g_ep` and `skid`.
+Use `latitude`/`longitude` from the pin (`!8m2!3d…!4d…`), never `viewportCenter` (`@lat,lng`). Use `canonicalUrl` as `googleMapsUrl`; it strips tracking parameters such as `entry`, `g_ep` and `skid`. Save the original Google Maps share link supplied for the place as `googleMapsShortUrl` and keep it unchanged. If the input is a full `www.google.com/maps/...` URL rather than a share link, ask the user for the Google Maps share link (Share → Copy link) before writing `googleMapsShortUrl`; do not substitute the full URL.
 
 If the resolver fails:
 - Try resolving the short link manually with a mobile Safari user agent through `curl -sS -L -A '<mobile Safari UA>' -o /dev/null -w '%{url_effective}\n' '<url>'`, then pass the resolved `/maps/place/...` URL to the script.
-- If the place name or pin coordinates still cannot be found, ask the user for the full Google Maps place link or the missing details. Do not use the viewport centre as a pin location.
+- If the place name or pin coordinates still cannot be found, ask the user for the full Google Maps place link or the missing details. Do not use the viewport centre as a pin location. Remember that a full Maps link cannot fill `googleMapsShortUrl`; ask for the share link as well.
 
 ### 2. Look up area and address
 
-The resolved URL gives the place name and pin coordinates, not the full address. Use reverse geocoding or a public place listing and verify the result against the pin/name. For example, OSM Photon reverse lookup:
+The resolved URL gives the place name and pin coordinates, not the full address. Use reverse geocoding or a public place listing to look up `country`, `city` and `suburb`, and verify them against the pin and place name. For example, OSM Photon reverse lookup:
 
 ```sh
 curl -sS -A 'Mozilla/5.0' 'https://photon.komoot.io/reverse?lat=<latitude>&lon=<longitude>&limit=3'
 ```
 
+For `address`, use the real street address shown by the Google Maps place listing, for example `321, Jalan Burma, Pulau Tikus, 10350 George Town, Pulau Pinang`. A locality/area line such as `Pulau Tikus, George Town, Penang, Malaysia` is no longer acceptable as an address. Verify the address against the Google Maps listing and do not invent it.
+
+If you fetch Google Maps pages directly, batch requests and add polite delays; do not spam the site with rapid repeated requests.
+
 Fill:
 - `country`, `city`, `suburb` — non-empty names that slugify to usable keys. If there is no distinct suburb, use a recognised locality label such as `Melbourne CBD`.
-- `address` — a readable locality/street line matching the existing format, e.g. `Pulau Tikus, George Town, Penang, Malaysia` or `Melbourne CBD, Melbourne, Victoria, Australia`.
+- `address` — exact street address from the Google Maps place listing, including punctuation, unit/shop numbers and postcode.
 
 Verify that `country`, `city` and `suburb` produce distinct area keys; two different names under the same parent cannot share a slug. If the lookup is ambiguous, confirm with the user before writing.
 
@@ -94,10 +98,11 @@ Read the current array, add the new object in the existing key order, preserve t
   "country": "Malaysia",
   "city": "George Town",
   "suburb": "Pulau Tikus",
-  "address": "Pulau Tikus, George Town, Penang, Malaysia",
+  "address": "321, Jalan Burma, Pulau Tikus, 10350 George Town, Pulau Pinang",
   "latitude": 5.4305721,
   "longitude": 100.3125374,
   "googleMapsUrl": "https://www.google.com/maps/place/.../data=...",
+  "googleMapsShortUrl": "https://maps.app.goo.gl/...",
   "notes": ""
 }
 ```
@@ -119,4 +124,4 @@ If the new place introduces a country or city without a glyph in `locationGroupG
 
 ### 7. Report
 
-Report the new record fields, the resolved canonical URL, the validation commands and their results, and any assumptions or follow-up questions (for example, a missing location glyph).
+Report the new record fields, the resolved canonical URL and original share link, the validation commands and their results, and any assumptions or follow-up questions (for example, a missing location glyph).

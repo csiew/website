@@ -16,6 +16,7 @@ type SeedPlace = {
   notes?: string;
   website?: string;
   googleMapsUrl: string;
+  googleMapsShortUrl: string;
 };
 
 const seedPlaces = JSON.parse(
@@ -358,9 +359,22 @@ async function expectPopupContent(page: Page, place: SeedPlace): Promise<void> {
     popup.locator(".place-description"),
     `${place.id} popup description`
   ).toHaveText(place.description);
-  await expect(popup.locator(".place-address"), `${place.id} popup address`).toHaveText(
-    place.address
+  await expect(
+    popup.locator(".place-card > .place-address"),
+    `${place.id} popup address below title`
+  ).toHaveText(place.address);
+  await expect(
+    popup.locator(".place-details .place-address"),
+    `${place.id} popup address is not inside details`
+  ).toHaveCount(0);
+  const popupOrder = await popup.locator(".place-card").evaluate((card) =>
+    Array.from(card.children).map((child) => child.className)
   );
+  expect(popupOrder.slice(0, 3), `${place.id} popup card order`).toEqual([
+    "place-name",
+    "place-address",
+    "place-details"
+  ]);
   await expect(popup.locator(".place-maps-link"), `${place.id} popup maps link`).toHaveCount(1);
   for (const selector of [
     ".place-category",
@@ -514,13 +528,27 @@ test("WEB-PLACES-002: renders /places with menubar, heading, metadata and groupe
     await expect(selectButton, `${place.id} select button visible`).toBeVisible();
     await expect(selectButton).toHaveText(place.name);
 
+    const cardOrder = await item.locator(".place-card").evaluate((card) =>
+      Array.from(card.children).map((child) => child.className)
+    );
+    expect(cardOrder.slice(0, 3), `${place.id} card order`).toEqual([
+      "place-name",
+      "place-address",
+      "place-details"
+    ]);
+    const addressElement = item.locator(".place-card > .place-address");
+    await expect(addressElement, `${place.id} address appears once`).toHaveCount(1);
+    await expect(addressElement, `${place.id} address visible`).toBeVisible();
+    await expect(addressElement, `${place.id} address text`).toHaveText(place.address);
     const details = item.locator(".place-details");
     await expect(details).toHaveCount(1);
     await expect(details).toBeVisible();
     const detailsText = await details.innerText();
-    expect(detailsText, `${place.id} address`).toContain(place.address);
-    expect(detailsText, `${place.id} city area`).toContain(place.city);
-    expect(detailsText, `${place.id} suburb area`).toContain(place.suburb);
+    expect(detailsText, `${place.id} details excludes address`).not.toContain(place.address);
+    await expect(
+      item.locator(".place-details .place-address"),
+      `${place.id} address is not inside details`
+    ).toHaveCount(0);
     const description = item.locator(".place-description");
     await expect(description, `${place.id} description`).toHaveCount(1);
     await expect(description, `${place.id} description visible`).toBeVisible();
@@ -795,6 +823,10 @@ test("WEB-PLACES-002: keeps the grouped list, fallback message and Google Maps l
       expect((await link.getAttribute("rel")) ?? "", `${place.id} fallback link rel`).toContain(
         "noreferrer"
       );
+      await expect(
+        noJsPage.locator(`.place-item[data-place-id="${place.id}"] .place-card > .place-address`),
+        `${place.id} fallback street address`
+      ).toHaveText(place.address);
     }
 
     const fallback = noJsPage.locator("[data-places-map-fallback]");
@@ -2605,11 +2637,13 @@ test("WEB-PLACES-007: respects reduced motion and keeps light and dark themes le
     };
     return {
       sidebarBackground: backgroundOf(".places-sidebar"),
+      cardBackground: backgroundOf(".place-item .place-card"),
       titleColor: colorOf(".places-title"),
-      addressColor: colorOf(".place-address")
+      addressColor: colorOf(".place-item .place-address")
     };
   });
   expect(lightColors.sidebarBackground).toBe("rgb(244, 238, 226)");
+  expect(lightColors.cardBackground).toBe("rgb(251, 246, 236)");
   expect(lightColors.titleColor).toBe("rgb(42, 33, 24)");
   expect(lightColors.addressColor).toBe("rgb(96, 80, 62)");
   expect(
@@ -2617,8 +2651,8 @@ test("WEB-PLACES-007: respects reduced motion and keeps light and dark themes le
     "light title contrast"
   ).toBeGreaterThanOrEqual(4.5);
   expect(
-    contrastRatio(lightColors.addressColor ?? "", lightColors.sidebarBackground ?? ""),
-    "light address contrast"
+    contrastRatio(lightColors.addressColor ?? "", lightColors.cardBackground ?? ""),
+    "light address contrast on paper card"
   ).toBeGreaterThanOrEqual(4.5);
 
   await page.locator(".place-item .place-select").first().click();
@@ -2663,8 +2697,9 @@ test("WEB-PLACES-007: respects reduced motion and keeps light and dark themes le
     const wrapper = document.querySelector<HTMLElement>(".leaflet-popup-content-wrapper");
     return {
       sidebarBackground: backgroundOf(".places-sidebar"),
+      cardBackground: backgroundOf(".place-item .place-card"),
       titleColor: colorOf(".places-title"),
-      addressColor: colorOf(".place-address"),
+      addressColor: colorOf(".place-item .place-address"),
       popupContent: content && wrapper
         ? {
             contentColor: getComputedStyle(content).color,
@@ -2674,6 +2709,7 @@ test("WEB-PLACES-007: respects reduced motion and keeps light and dark themes le
     };
   });
   expect(darkColors.sidebarBackground, "dark sidebar background").toBe("rgb(30, 26, 21)");
+  expect(darkColors.cardBackground, "dark paper card background").toBe("rgb(42, 36, 29)");
   expect(darkColors.titleColor, "dark sidebar title text").toBe("rgb(241, 233, 219)");
   expect(darkColors.addressColor, "dark sidebar address text").toBe("rgb(196, 183, 163)");
   expect(
@@ -2681,8 +2717,8 @@ test("WEB-PLACES-007: respects reduced motion and keeps light and dark themes le
     "dark title contrast"
   ).toBeGreaterThanOrEqual(4.5);
   expect(
-    contrastRatio(darkColors.addressColor ?? "", darkColors.sidebarBackground ?? ""),
-    "dark address contrast"
+    contrastRatio(darkColors.addressColor ?? "", darkColors.cardBackground ?? ""),
+    "dark address contrast on paper card"
   ).toBeGreaterThanOrEqual(4.5);
   expect(darkColors.popupContent, "dark popup colors").not.toBeNull();
   if (darkColors.popupContent) {
@@ -2718,6 +2754,7 @@ test("WEB-PLACES-007: styles sidebar, cards, popup and controls as a self-hosted
         const style = getComputedStyle(element);
         return {
           fontFamily: style.fontFamily,
+          fontSize: style.fontSize,
           backgroundColor: style.backgroundColor,
           backgroundImage: style.backgroundImage,
           boxShadow: style.boxShadow,
@@ -2734,8 +2771,8 @@ test("WEB-PLACES-007: styles sidebar, cards, popup and controls as a self-hosted
     ".places-items .place-card",
     ".places-items .place-item:first-child .place-card",
     ".places-items .place-card .place-name",
+    ".places-items .place-card > .place-address",
     ".places-items .place-description",
-    ".places-items .place-address",
     ".places-items .place-maps-link",
     ".places-group-title"
   ]);
@@ -2772,7 +2809,7 @@ test("WEB-PLACES-007: styles sidebar, cards, popup and controls as a self-hosted
 
   for (const selector of [
     ".places-items .place-description",
-    ".places-items .place-address",
+    ".places-items .place-card > .place-address",
     ".places-group-title"
   ]) {
     const style = initial[selector];
@@ -2782,6 +2819,13 @@ test("WEB-PLACES-007: styles sidebar, cards, popup and controls as a self-hosted
       "Nothing You Could Do"
     );
   }
+  const cardAddress = initial[".places-items .place-card > .place-address"];
+  const cardDescription = initial[".places-items .place-description"];
+  expect(cardAddress?.fontSize, "card address has small-print font size").toBe("11.84px");
+  expect(
+    Number.parseFloat(cardAddress?.fontSize ?? "0"),
+    "card address is smaller than the description"
+  ).toBeLessThan(Number.parseFloat(cardDescription?.fontSize ?? "0"));
   expect(
     initial[".places-items .place-maps-link"]?.fontFamily,
     "map links use handwritten face"
@@ -2846,6 +2890,8 @@ test("WEB-PLACES-007: styles sidebar, cards, popup and controls as a self-hosted
   const popupStyles = await readStyles([
     ".leaflet-popup-content-wrapper",
     ".leaflet-popup-content .place-name",
+    ".leaflet-popup-content .place-card > .place-address",
+    ".leaflet-popup-content .place-description",
     ".leaflet-popup-tip"
   ]);
   const wrapper = popupStyles[".leaflet-popup-content-wrapper"];
@@ -2863,6 +2909,22 @@ test("WEB-PLACES-007: styles sidebar, cards, popup and controls as a self-hosted
     popupStyles[".leaflet-popup-content .place-name"]?.fontFamily,
     "popup place name uses handwritten face"
   ).toContain("Nothing You Could Do");
+  expect(
+    popupStyles[".leaflet-popup-content .place-card > .place-address"]?.fontFamily,
+    "popup address keeps body face"
+  ).toContain("Miranda Sans");
+  expect(
+    popupStyles[".leaflet-popup-content .place-card > .place-address"]?.fontSize,
+    "popup address has small-print font size"
+  ).toBe("11.84px");
+  expect(
+    Number.parseFloat(
+      popupStyles[".leaflet-popup-content .place-card > .place-address"]?.fontSize ?? "0"
+    ),
+    "popup address is smaller than the popup description"
+  ).toBeLessThan(
+    Number.parseFloat(popupStyles[".leaflet-popup-content .place-description"]?.fontSize ?? "0")
+  );
   expect(
     popupStyles[".leaflet-popup-tip"]?.backgroundColor,
     "popup tip matches note paper"

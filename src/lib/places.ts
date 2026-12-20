@@ -19,6 +19,7 @@ export type Place = {
   latitude: number;
   longitude: number;
   googleMapsUrl: string;
+  googleMapsShortUrl: string;
   notes: string;
   website?: string;
 };
@@ -185,6 +186,17 @@ function isValidGoogleMapsUrl(value: string): boolean {
   return url.pathname.startsWith("/maps/");
 }
 
+function isValidGoogleMapsShortUrl(value: string): boolean {
+  const url = parseHttpsUrl(value);
+  if (url === null) {
+    return false;
+  }
+  if (url.hostname === "maps.app.goo.gl") {
+    return /^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname);
+  }
+  return url.hostname === "goo.gl" && /^\/maps\/[A-Za-z0-9_-]+\/?$/.test(url.pathname);
+}
+
 function checkAreaCollision(
   seen: Map<string, Map<string, AreaNameUse>>,
   key: string,
@@ -325,6 +337,20 @@ export function validatePlaces(input: unknown): Place[] {
       }
     }
 
+    let googleMapsShortUrl: string | null = null;
+    if (typeof item.googleMapsShortUrl !== "string" || item.googleMapsShortUrl.trim() === "") {
+      errors.push(`${label}: googleMapsShortUrl is required and must be a valid https URL`);
+    } else {
+      const trimmedShortUrl = item.googleMapsShortUrl.trim();
+      if (isValidGoogleMapsShortUrl(trimmedShortUrl)) {
+        googleMapsShortUrl = trimmedShortUrl;
+      } else {
+        errors.push(
+          `${label}: googleMapsShortUrl must be an https URL on maps.app.goo.gl with a share code, or on goo.gl under /maps/`
+        );
+      }
+    }
+
     let website: string | undefined;
     if (item.website !== undefined) {
       if (typeof item.website !== "string" || item.website.trim() === "") {
@@ -357,7 +383,8 @@ export function validatePlaces(input: unknown): Place[] {
       latitude === null ||
       longitude === null ||
       notes === null ||
-      googleMapsUrl === null
+      googleMapsUrl === null ||
+      googleMapsShortUrl === null
     ) {
       continue;
     }
@@ -375,6 +402,7 @@ export function validatePlaces(input: unknown): Place[] {
       latitude,
       longitude,
       googleMapsUrl,
+      googleMapsShortUrl,
       notes,
     };
     if (website !== undefined) {

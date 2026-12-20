@@ -14,10 +14,11 @@ Defined by `validatePlaces` in `src/lib/places.ts` and stored as a top-level JSO
   "country": "Malaysia",
   "city": "George Town",
   "suburb": "Pulau Tikus",
-  "address": "Pulau Tikus, George Town, Penang, Malaysia",
+  "address": "321, Jalan Burma, Pulau Tikus, 10350 George Town, Pulau Pinang",
   "latitude": 5.4305721,
   "longitude": 100.3125374,
   "googleMapsUrl": "https://www.google.com/maps/place/...",
+  "googleMapsShortUrl": "https://maps.app.goo.gl/...",
   "notes": "",
   "website": "https://example.com/"
 }
@@ -33,10 +34,11 @@ Defined by `validatePlaces` in `src/lib/places.ts` and stored as a top-level JSO
 - `category`: exactly `"eat"` or `"visit"`.
 - `tags`: array of non-empty strings; stored trimmed and lower-cased; duplicates after normalisation are rejected. Empty array is allowed.
 - `country`, `city`, `suburb`: trimmed non-empty strings. Their slugified forms must be non-empty, and two distinct names under the same parent cannot produce the same area key.
-- `address`: trimmed non-empty readable address/locality line. Existing records use locality lines such as `Pulau Tikus, George Town, Penang, Malaysia` and `Melbourne CBD, Melbourne, Victoria, Australia`.
+- `address`: trimmed non-empty real street address shown by the Google Maps place listing, e.g. `321, Jalan Burma, Pulau Tikus, 10350 George Town, Pulau Pinang`. A locality-only line such as `Pulau Tikus, George Town, Penang, Malaysia` is no longer acceptable. Verify against the Google Maps listing; do not invent it.
 - `latitude`: finite number in `[-90, 90]`.
 - `longitude`: finite number in `[-180, 180]`.
 - `googleMapsUrl`: `https:` URL on `www.google.com` or `google.com` with a path starting `/maps/`, or on `maps.app.goo.gl`. Use the canonical resolved `/maps/place/...` URL with tracking query parameters removed.
+- `googleMapsShortUrl`: required; the original Google Maps share link provided for the place, saved when resolving input. Trimmed non-empty `https:` URL on `maps.app.goo.gl` with a share-code path segment (e.g. `/abc123`), or on `goo.gl` with a `/maps/<code>` path.
 - `notes`: string; `""` by default.
 - `website`: optional; if present must be a non-empty `https:` URL.
 

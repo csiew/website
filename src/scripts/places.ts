@@ -81,8 +81,8 @@ function createPopupContent(place: Place): HTMLElement {
   mapsLink.setAttribute("aria-label", `${place.name} on Google Maps`);
   mapsLink.textContent = "Open in Google Maps";
 
-  details.append(description, address, mapsLink);
-  content.append(name, details);
+  details.append(description, mapsLink);
+  content.append(name, address, details);
   return content;
 }
 
