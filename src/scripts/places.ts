@@ -213,7 +213,7 @@ function initPlaces(): void {
       body: sheetBodyEl,
       header: document.querySelector<HTMLElement>("header.menubar"),
     },
-    { initialSnap: initialSelectedPlaceId !== null ? "peek" : "half" }
+    { initialSnap: "half" }
   );
   placesSheet.start();
 
@@ -327,6 +327,13 @@ function initPlaces(): void {
 
   function syncPopupPadding(): void {
     const padding = mapPadding();
+    const mapHeight = mapNode.getBoundingClientRect().height;
+    const availableBand = mapHeight - padding.topLeft.y - padding.bottomRight.y;
+    const contentMaxHeight = Math.max(32, Math.max(40, availableBand) - 16);
+    mapNode.style.setProperty(
+      "--places-popup-content-max-height",
+      `${Math.floor(contentMaxHeight)}px`
+    );
     for (const marker of markersById.values()) {
       const popup = marker.getPopup();
       if (!popup) continue;
@@ -565,7 +572,7 @@ function initPlaces(): void {
     changeSelection(id);
     syncUrl();
     if (placesSheet.isActive()) {
-      placesSheet.setSnap("peek");
+      placesSheet.setSnap("half");
     }
     revealMarker(id);
     if (window.matchMedia(DESKTOP_MEDIA_QUERY).matches) {
@@ -763,6 +770,7 @@ function initPlaces(): void {
     const padding = mapPadding();
     marker.bindPopup(createPopupContent(place), {
       className: "paper-popup",
+      maxWidth: 340,
       autoPanPaddingTopLeft: padding.topLeft,
       autoPanPaddingBottomRight: padding.bottomRight,
     });

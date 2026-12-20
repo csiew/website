@@ -1832,16 +1832,16 @@ test("WEB-PLACES-004: keeps map bounds, revealed markers and popups clear of the
       ).toBeGreaterThanOrEqual(sidebarBox.right - 1);
     } else {
       expect(opened.sheetActive, `${width}px mobile sheet is active`).toBe(true);
-      expect(opened.sheetSnap, `${width}px selecting a place collapses sheet to peek`).toBe(
-        "peek"
+      expect(opened.sheetSnap, `${width}px selecting a place keeps the sheet half open`).toBe(
+        "half"
       );
       expect(
         markerBox.bottom,
-        `${width}px revealed marker stays above the peek sheet`
+        `${width}px revealed marker stays above the half sheet`
       ).toBeLessThanOrEqual(sidebarBox.top + 1);
       expect(
         popupBox.bottom,
-        `${width}px revealed popup stays above the peek sheet`
+        `${width}px revealed popup stays above the half sheet`
       ).toBeLessThanOrEqual(sidebarBox.top + 1);
     }
     expect(insideBounds(markerBox, stageBox), `${width}px revealed marker inside stage`).toBe(true);
@@ -2142,16 +2142,115 @@ test("WEB-PLACES-004: selects a place from its address and description areas wit
   const mobileCard = page.locator(".place-item").first();
   await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
   await mobileCard.locator(".place-address").click();
-  await expect(sidebar, "tapping address collapses the mobile sheet to peek").toHaveAttribute(
+  await expect(sidebar, "tapping address keeps the mobile sheet half open").toHaveAttribute(
     "data-sheet-snap",
-    "peek"
+    "half"
   );
   await expect(mobileCard).toHaveClass(/\bis-selected\b/);
   await expect(page.locator(".leaflet-popup:visible")).toHaveCount(1);
   expect(
-    await page.evaluate(() => document.activeElement?.matches("[data-places-sheet-handle]")),
-    "mobile address tap returns focus to the sheet handle"
+    await page.locator("[data-places-sheet-body]").evaluate((element) => (element as HTMLElement).inert),
+    "half sheet body remains interactive after address tap"
+  ).toBe(false);
+  expect(
+    await page.evaluate(() => document.activeElement?.classList.contains("place-select")),
+    "mobile address tap leaves focus on the select button"
   ).toBe(true);
+});
+
+test("WEB-PLACES-004: anchors the popup close button inside the scrollable content area", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 450 });
+  await gotoReady(page, "/places");
+  await page.locator(".place-select").first().click();
+
+  const popup = page.locator(".leaflet-popup:visible");
+  await expect(popup).toHaveCount(1);
+  const metrics = await page.evaluate(() => {
+    const box = (selector: string) => {
+      const element = document.querySelector<HTMLElement>(selector);
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        left: rect.left,
+        right: rect.right,
+        width: rect.width,
+        height: rect.height
+      };
+    };
+    const content = document.querySelector<HTMLElement>(".leaflet-popup-content");
+    const card = document.querySelector<HTMLElement>(".leaflet-popup-content .place-card");
+    return {
+      wrapper: box(".leaflet-popup-content-wrapper"),
+      content: box(".leaflet-popup-content"),
+      close: box(".leaflet-popup-close-button"),
+      card: box(".leaflet-popup-content .place-card"),
+      contentOverflowY: content ? getComputedStyle(content).overflowY : "",
+      cardPaddingRight: card ? Number.parseFloat(getComputedStyle(card).paddingRight) : 0,
+      contentScrollHeight: content?.scrollHeight ?? 0,
+      contentClientHeight: content?.clientHeight ?? 0
+    };
+  });
+
+  expect(metrics.wrapper, "popup wrapper box").not.toBeNull();
+  expect(metrics.content, "popup content box").not.toBeNull();
+  expect(metrics.close, "popup close button box").not.toBeNull();
+  expect(metrics.card, "popup card box").not.toBeNull();
+  if (metrics.wrapper && metrics.content && metrics.close && metrics.card) {
+    expect(metrics.contentOverflowY, "popup content is scrollable").toBe("auto");
+    expect(
+      metrics.contentScrollHeight,
+      "short viewport popup overflows its content area"
+    ).toBeGreaterThan(metrics.contentClientHeight);
+    expect(
+      metrics.wrapper.right - metrics.content.right,
+      "scroll area runs to the inner right edge of the popup card"
+    ).toBeLessThanOrEqual(8);
+    expect(
+      Math.abs(metrics.content.right - metrics.card.right),
+      "card fills the scrollable content width"
+    ).toBeLessThanOrEqual(2);
+    expect(
+      metrics.close.right,
+      "close button sits inside the scrollable content right edge"
+    ).toBeLessThanOrEqual(metrics.content.right + 1.5);
+    expect(metrics.close.left).toBeGreaterThanOrEqual(metrics.content.left - 1.5);
+    expect(
+      metrics.close.top - metrics.content.top,
+      "close button is anchored at the top of the content area"
+    ).toBeLessThanOrEqual(6);
+    expect(
+      metrics.close.bottom,
+      "close button spans the top of the content area"
+    ).toBeLessThanOrEqual(metrics.content.top + 50);
+    expect(
+      metrics.cardPaddingRight,
+      "card padding reserves space for the close button"
+    ).toBeGreaterThanOrEqual(44);
+    expect(metrics.wrapper.width, "popup keeps the journal card width").toBeGreaterThanOrEqual(330);
+  }
+
+  const scrolled = await page.evaluate(() => {
+    const content = document.querySelector<HTMLElement>(".leaflet-popup-content");
+    const close = document.querySelector<HTMLElement>(".leaflet-popup-close-button");
+    if (!content || !close) return null;
+    const before = close.getBoundingClientRect().top;
+    content.scrollTop = 80;
+    const after = close.getBoundingClientRect().top;
+    return { before, after, scrollTop: content.scrollTop };
+  });
+  expect(scrolled, "scroll snapshot").not.toBeNull();
+  if (scrolled) {
+    expect(scrolled.scrollTop, "popup content scrolls").toBeGreaterThan(0);
+    expect(
+      Math.abs(scrolled.after - scrolled.before),
+      "close button stays anchored while the popup content scrolls"
+    ).toBeLessThanOrEqual(1);
+  }
+
+  await page.locator(".leaflet-popup:visible .leaflet-popup-close-button").click();
+  await expect(page.locator(".leaflet-popup:visible")).toHaveCount(0);
 });
 
 test("WEB-PLACES-005: restores and updates URL query state with replaceState", async ({ page }) => {
@@ -3375,7 +3474,7 @@ test("WEB-PLACES-008: opens the mobile paper sheet at half with accessible snap 
   ).toBe(false);
 });
 
-test("WEB-PLACES-008: collapses to peek when selecting a place and reveals its popup above the sheet", async ({ page }) => {
+test("WEB-PLACES-008: keeps the sheet half open when selecting a place and reveals its popup above the sheet", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoReady(page, "/places");
 
@@ -3384,17 +3483,19 @@ test("WEB-PLACES-008: collapses to peek when selecting a place and reveals its p
   await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
 
   await page.locator(".place-select").first().click();
-  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
-  await expect(page.locator(".leaflet-popup")).toBeVisible();
-  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await expect(page.locator(".leaflet-popup:visible")).toHaveCount(1);
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(false);
+  await expect(body).not.toHaveAttribute("aria-hidden");
+  expect(
+    await page.evaluate(() => document.activeElement?.classList.contains("place-select")),
+    "selecting from the list leaves focus on the place button"
+  ).toBe(true);
 
   const selectedId = await page.locator(".place-item.is-selected").getAttribute("data-place-id");
   expect(selectedId, "selected place id").toBeTruthy();
   if (!selectedId) return;
   expect(new URL(page.url()).searchParams.get("place")).toBe(selectedId);
-  await expect
-    .poll(() => sidebar.evaluate((element) => element.getBoundingClientRect().height))
-    .toBeLessThanOrEqual(57);
 
   const layout = await page.evaluate((placeId) => {
     const box = (element: Element | null) => {
@@ -3408,12 +3509,14 @@ test("WEB-PLACES-008: collapses to peek when selecting a place and reveals its p
         height: rect.height
       };
     };
+    const header = document.querySelector("header.menubar")?.getBoundingClientRect();
     return {
       popup: box(document.querySelector(".leaflet-popup")),
       marker: box(document.querySelector(`[data-place-marker-id="${placeId}"]`)),
       sidebar: box(document.querySelector(".places-sidebar")),
       body: box(document.querySelector("[data-places-sheet-body]")),
-      viewportBottom: window.innerHeight
+      viewportHeight: window.innerHeight,
+      headerBottom: header?.bottom ?? 0
     };
   }, selectedId);
   expect(layout.popup, "popup box").not.toBeNull();
@@ -3421,41 +3524,56 @@ test("WEB-PLACES-008: collapses to peek when selecting a place and reveals its p
   expect(layout.sidebar, "sheet box").not.toBeNull();
   expect(layout.body, "sheet body box").not.toBeNull();
   if (layout.popup && layout.marker && layout.sidebar && layout.body) {
-    expect(layout.sidebar.top, "peek sheet top leaves the handle visible").toBeCloseTo(
-      layout.viewportBottom - 8 - 56,
+    const available = layout.viewportHeight - layout.headerBottom;
+    const fullHeight = Math.max(56, available - 12 - 8);
+    const halfVisible = Math.min(
+      fullHeight,
+      Math.max(56 + 192, available * 0.55),
+      Math.max(56, available - 8 - 200)
+    );
+    expect(layout.sidebar.top, "half sheet top").toBeCloseTo(
+      layout.viewportHeight - 8 - halfVisible,
       0
     );
-    expect(layout.sidebar.bottom, "peek sheet bottom keeps the bottom gap").toBeCloseTo(
-      layout.viewportBottom - 8,
+    expect(layout.sidebar.bottom, "half sheet bottom keeps the bottom gap").toBeCloseTo(
+      layout.viewportHeight - 8,
       0
     );
-    expect(layout.sidebar.height, "peek sheet height is the handle").toBeCloseTo(56, 0);
-    expect(layout.body.height, "peek body is collapsed").toBe(0);
-    expect(layout.popup.bottom, "popup stays above the peek sheet").toBeLessThanOrEqual(
+    expect(layout.sidebar.height, "half sheet keeps its half height").toBeCloseTo(
+      halfVisible,
+      0
+    );
+    expect(layout.body.height, "half sheet body stays open").toBeCloseTo(halfVisible - 56, 0);
+    expect(layout.popup.bottom, "popup stays above the half sheet").toBeLessThanOrEqual(
       layout.sidebar.top + 1
     );
-    expect(layout.marker.bottom, "marker stays above the peek sheet").toBeLessThanOrEqual(
+    expect(layout.marker.bottom, "marker stays above the half sheet").toBeLessThanOrEqual(
       layout.sidebar.top + 1
     );
     expect(layout.popup.top).toBeGreaterThanOrEqual(0);
   }
 
   await page.locator(".leaflet-popup-close-button").click();
-  await expect(page.locator(".leaflet-popup")).toBeHidden();
+  await expect(page.locator(".leaflet-popup:visible")).toHaveCount(0);
   await expect(page.locator(".place-item.is-selected")).toHaveCount(0);
   await page.locator(`[data-place-marker-id="${selectedId}"]`).click();
-  await expect(page.locator(".leaflet-popup")).toBeVisible();
-  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+  await expect(page.locator(".leaflet-popup:visible")).toHaveCount(1);
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  expect(
+    await body.evaluate((element) => (element as HTMLElement).inert),
+    "marker selection keeps the half sheet body active"
+  ).toBe(false);
 
   await gotoReady(page, `/places?place=${encodeURIComponent(selectedId)}`);
   await expect(page.locator("html")).toHaveAttribute("data-places-sheet", "active");
-  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
-  await expect(page.locator(".leaflet-popup")).toBeVisible();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await expect(page.locator(".leaflet-popup:visible")).toHaveCount(1);
   await expect(page.locator(".site-footer")).toBeHidden();
   expect(
     await body.evaluate((element) => (element as HTMLElement).inert),
-    "URL-selected place leaves the body inert at peek"
-  ).toBe(true);
+    "URL-selected place starts with the half sheet body active"
+  ).toBe(false);
+  await expect(body).not.toHaveAttribute("aria-hidden");
 });
 
 test("WEB-PLACES-008: recomputes sheet geometry on resize and restores the mobile snap across the desktop breakpoint", async ({ page }) => {
