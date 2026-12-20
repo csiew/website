@@ -2080,6 +2080,80 @@ test("WEB-PLACES-004: keeps list selection and popup in sync across filters", as
   await expect(page.locator(".place-item.is-selected")).toHaveCount(0);
 });
 
+test("WEB-PLACES-004: selects a place from its address and description areas without hijacking links", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoReady(page, "/places");
+
+  const first = page.locator(".place-item").first();
+  const second = page.locator(".place-item").nth(1);
+  const third = page.locator(".place-item").nth(2);
+  const firstId = await first.getAttribute("data-place-id");
+  const secondId = await second.getAttribute("data-place-id");
+  expect(firstId, "first place id").toBeTruthy();
+  expect(secondId, "second place id").toBeTruthy();
+  if (!firstId || !secondId) return;
+
+  const cursors = await page.evaluate(() => {
+    const address = document.querySelector<HTMLElement>(".place-item .place-address");
+    const description = document.querySelector<HTMLElement>(".place-item .place-description");
+    return {
+      address: address ? getComputedStyle(address).cursor : "",
+      description: description ? getComputedStyle(description).cursor : ""
+    };
+  });
+  expect(cursors.address, "address click area shows pointer cursor").toBe("pointer");
+  expect(cursors.description, "description click area shows pointer cursor").toBe("pointer");
+
+  const firstName = ((await first.locator(".place-select").textContent()) ?? "").trim();
+  const secondName = ((await second.locator(".place-select").textContent()) ?? "").trim();
+  await first.locator(".place-address").click();
+  await expect(first, "address click selects the place").toHaveClass(/\bis-selected\b/);
+  await expect(first.locator(".place-select")).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(".leaflet-popup:visible")).toHaveCount(1);
+  await expect(page.locator(".leaflet-popup:visible .place-name")).toHaveText(firstName);
+  expect(new URL(page.url()).searchParams.get("place")).toBe(firstId);
+  expect(
+    await first.locator(".place-select").evaluate((button) => document.activeElement === button),
+    "address click focuses the place select button"
+  ).toBe(true);
+
+  await second.locator(".place-description").click();
+  await expect(second, "description click selects another place").toHaveClass(/\bis-selected\b/);
+  await expect(first, "previous place is deselected").not.toHaveClass(/\bis-selected\b/);
+  await expect(second.locator(".place-select")).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(".leaflet-popup:visible")).toHaveCount(1);
+  await expect(page.locator(".leaflet-popup:visible .place-name")).toHaveText(secondName);
+  expect(new URL(page.url()).searchParams.get("place")).toBe(secondId);
+
+  const mapsLink = third.locator(".place-maps-link");
+  await mapsLink.evaluate((link) => {
+    link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+  });
+  await mapsLink.click();
+  await expect(third, "Google Maps link does not select the card").not.toHaveClass(/\bis-selected\b/);
+  await expect(second, "existing selection stays unchanged after Maps link click").toHaveClass(
+    /\bis-selected\b/
+  );
+  expect(new URL(page.url()).searchParams.get("place")).toBe(secondId);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoReady(page, "/places");
+  const sidebar = page.locator(".places-sidebar");
+  const mobileCard = page.locator(".place-item").first();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await mobileCard.locator(".place-address").click();
+  await expect(sidebar, "tapping address collapses the mobile sheet to peek").toHaveAttribute(
+    "data-sheet-snap",
+    "peek"
+  );
+  await expect(mobileCard).toHaveClass(/\bis-selected\b/);
+  await expect(page.locator(".leaflet-popup:visible")).toHaveCount(1);
+  expect(
+    await page.evaluate(() => document.activeElement?.matches("[data-places-sheet-handle]")),
+    "mobile address tap returns focus to the sheet handle"
+  ).toBe(true);
+});
+
 test("WEB-PLACES-005: restores and updates URL query state with replaceState", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoReady(page, "/places");

@@ -909,12 +909,23 @@ function initPlaces(): void {
 
   listEl.addEventListener("click", (event) => {
     const target = event.target;
-    if (!(target instanceof Element)) return;
+    if (!(target instanceof Element) || !listEl.contains(target)) return;
     const button = target.closest<HTMLButtonElement>(".place-select");
-    if (!button || !listEl.contains(button)) return;
-    const item = button.closest<HTMLLIElement>(".place-item[data-place-id]");
+    const hitArea = button
+      ? null
+      : target.closest<HTMLElement>(".place-address, .place-description");
+    if (!button && !hitArea) return;
+    if (hitArea) {
+      if (target.closest("a, button, input, select, textarea, summary, [role='button']")) return;
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed && selection.toString().trim() !== "") return;
+    }
+    const item = (button ?? hitArea)?.closest<HTMLLIElement>(".place-item[data-place-id]");
     const placeId = item?.dataset.placeId;
-    if (placeId === undefined || placeId === "") return;
+    if (!item || placeId === undefined || placeId === "") return;
+    if (hitArea) {
+      item.querySelector<HTMLButtonElement>(".place-select")?.focus({ preventScroll: true });
+    }
     selectPlace(placeId);
   });
 

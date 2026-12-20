@@ -981,6 +981,18 @@ html {
   overflow-wrap: anywhere;
 }
 
+[data-places-ready] .places-list .place-card > .place-address,
+[data-places-ready] .places-list .place-details .place-description {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  [data-places-ready] .places-list .place-card > .place-address:hover,
+  [data-places-ready] .places-list .place-details .place-description:hover {
+    color: var(--ink);
+  }
+}
+
 .place-details .place-description {
   color: var(--ink);
   font-size: 0.89rem;
