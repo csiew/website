@@ -51,195 +51,207 @@ const dataJson = JSON.stringify(places)
   </div>
 
   <aside class="places-sidebar paper-piece paper-piece--sheet">
-    <header class="places-intro">
-      <h1 class="places-title">Places.</h1>
-      <p class="places-lede">Places to visit and eat at, plotted on a map.</p>
-    </header>
+    <button
+      type="button"
+      class="places-sheet-handle"
+      data-places-sheet-handle
+      aria-controls="places-sidebar-body"
+      aria-expanded="true"
+      aria-label="Expand places list"
+    >
+      <span class="places-sheet-grip" aria-hidden="true"></span>
+    </button>
+    <div class="places-sheet-body" id="places-sidebar-body" data-places-sheet-body>
+      <header class="places-intro">
+        <h1 class="places-title">Places.</h1>
+        <p class="places-lede">Places to visit and eat at, plotted on a map.</p>
+      </header>
 
-    <form class="places-controls" role="search" aria-label="Filter places" data-places-controls hidden>
-      <div class="places-field places-field--search">
-        <label for="places-search">Search places</label>
-        <input
-          id="places-search"
-          class="paper-piece paper-piece--field"
-          name="q"
-          type="search"
-          data-places-search
-          autocomplete="off"
-        />
-      </div>
-
-      <div class="places-controls-bar">
-        <button
-          type="button"
-          class="places-filters-toggle paper-piece paper-piece--tab"
-          data-places-filters-toggle
-          aria-expanded="false"
-          aria-controls="places-filters-panel"
-        >
-          <span>Filters</span>
-          <span class="places-filters-chevron" aria-hidden="true"></span>
-        </button>
-        <p class="places-count" data-places-count aria-live="polite">
-          {countPlaces(places.length, places.length)}
-        </p>
-      </div>
-
-      <div
-        class="places-filters-panel"
-        id="places-filters-panel"
-        data-places-filters-panel
-        hidden
-      >
-        <div class="places-field">
-          <label for="places-category">Category</label>
-          <select id="places-category" class="paper-piece paper-piece--field" name="category">
-            <option value="">All categories</option>
-            {PLACE_CATEGORIES.map((category) => (
-              <option value={category}>{CATEGORY_LABELS[category]}</option>
-            ))}
-          </select>
+      <form class="places-controls" role="search" aria-label="Filter places" data-places-controls hidden>
+        <div class="places-field places-field--search">
+          <label for="places-search">Search places</label>
+          <input
+            id="places-search"
+            class="paper-piece paper-piece--field"
+            name="q"
+            type="search"
+            data-places-search
+            autocomplete="off"
+          />
         </div>
 
-        <div class="places-field places-field--area">
-          <span class="places-field-label" id="places-area-label">Area</span>
-          <PlacesAreaPicker areas={areas} />
-        </div>
-
-        <div class="places-field">
-          <label for="places-tag">Tag</label>
-          <select id="places-tag" class="paper-piece paper-piece--field" name="tag">
-            <option value="">All tags</option>
-            {tags.map((tag) => (
-              <option value={tag}>{tag}</option>
-            ))}
-          </select>
-        </div>
-
-        <div class="places-field">
-          <label for="places-group">Group by</label>
-          <select id="places-group" class="paper-piece paper-piece--field" name="group">
-            <option value="area" selected>Area</option>
-            <option value="category">Category</option>
-            <option value="none">None</option>
-          </select>
-        </div>
-
-        <div class="places-controls-footer">
-          <button type="button" class="places-clear paper-piece paper-piece--tab" data-places-clear disabled>
-            Clear filters
+        <div class="places-controls-bar">
+          <button
+            type="button"
+            class="places-filters-toggle paper-piece paper-piece--tab"
+            data-places-filters-toggle
+            aria-expanded="false"
+            aria-controls="places-filters-panel"
+          >
+            <span>Filters</span>
+            <span class="places-filters-chevron" aria-hidden="true"></span>
           </button>
+          <p class="places-count" data-places-count aria-live="polite">
+            {countPlaces(places.length, places.length)}
+          </p>
         </div>
-      </div>
-    </form>
 
-    <div class="places-list" data-places-list>
-      {groups.map((country) => (
-        <section
-          class="places-group"
-          data-group-key={country.key}
-          data-group-depth="0"
+        <div
+          class="places-filters-panel"
+          id="places-filters-panel"
+          data-places-filters-panel
+          hidden
         >
-          <h2 class="places-group-title">
-            {country.glyph && (
-              <Glyph name={country.glyph} class="places-group-glyph" />
-            )}
-            <span>{country.label}</span>
-          </h2>
-          {country.children.map((city) => (
-            <section
-              class="places-group"
-              data-group-key={city.key}
-              data-group-depth="1"
-            >
-              <h3 class="places-group-title">
-                {city.glyph && (
-                  <Glyph name={city.glyph} class="places-group-glyph" />
-                )}
-                <span>{city.label}</span>
-              </h3>
-              {city.children.map((suburb) => (
-                <section
-                  class="places-group"
-                  data-group-key={suburb.key}
-                  data-group-depth="2"
-                >
-                  <h4 class="places-group-title">
-                    <span>{suburb.label}</span>
-                  </h4>
-                  <ul class="places-items">
-                    {suburb.places.map((place) => (
-                      <li class="place-item" data-place-id={place.id}>
-                        <article class="place-card paper-piece paper-piece--note">
-                          <div class="place-name">
-                            <button
-                              type="button"
-                              class="place-select"
-                              data-place-select
-                              hidden
-                            >
-                              {place.name}
-                            </button>
-                            <a
-                              class="place-name-link"
-                              href={place.googleMapsUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              {place.name}
-                            </a>
-                          </div>
-                          <p class="place-address">{place.address}</p>
-                          <div class="place-details">
-                            <p class="place-description">{place.description}</p>
-                            {place.tags.length > 0 && (
-                              <ul class="place-tags" aria-label={`${place.name} tags`}>
-                                {place.tags.map((tag) => (
-                                  <li>{tag}</li>
-                                ))}
-                              </ul>
-                            )}
-                            {place.notes !== "" && (
-                              <p class="place-notes">{place.notes}</p>
-                            )}
-                            {place.website && (
+          <div class="places-field">
+            <label for="places-category">Category</label>
+            <select id="places-category" class="paper-piece paper-piece--field" name="category">
+              <option value="">All categories</option>
+              {PLACE_CATEGORIES.map((category) => (
+                <option value={category}>{CATEGORY_LABELS[category]}</option>
+              ))}
+            </select>
+          </div>
+
+          <div class="places-field places-field--area">
+            <span class="places-field-label" id="places-area-label">Area</span>
+            <PlacesAreaPicker areas={areas} />
+          </div>
+
+          <div class="places-field">
+            <label for="places-tag">Tag</label>
+            <select id="places-tag" class="paper-piece paper-piece--field" name="tag">
+              <option value="">All tags</option>
+              {tags.map((tag) => (
+                <option value={tag}>{tag}</option>
+              ))}
+            </select>
+          </div>
+
+          <div class="places-field">
+            <label for="places-group">Group by</label>
+            <select id="places-group" class="paper-piece paper-piece--field" name="group">
+              <option value="area" selected>Area</option>
+              <option value="category">Category</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+
+          <div class="places-controls-footer">
+            <button type="button" class="places-clear paper-piece paper-piece--tab" data-places-clear disabled>
+              Clear filters
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div class="places-list" data-places-list>
+        {groups.map((country) => (
+          <section
+            class="places-group"
+            data-group-key={country.key}
+            data-group-depth="0"
+          >
+            <h2 class="places-group-title">
+              {country.glyph && (
+                <Glyph name={country.glyph} class="places-group-glyph" />
+              )}
+              <span>{country.label}</span>
+            </h2>
+            {country.children.map((city) => (
+              <section
+                class="places-group"
+                data-group-key={city.key}
+                data-group-depth="1"
+              >
+                <h3 class="places-group-title">
+                  {city.glyph && (
+                    <Glyph name={city.glyph} class="places-group-glyph" />
+                  )}
+                  <span>{city.label}</span>
+                </h3>
+                {city.children.map((suburb) => (
+                  <section
+                    class="places-group"
+                    data-group-key={suburb.key}
+                    data-group-depth="2"
+                  >
+                    <h4 class="places-group-title">
+                      <span>{suburb.label}</span>
+                    </h4>
+                    <ul class="places-items">
+                      {suburb.places.map((place) => (
+                        <li class="place-item" data-place-id={place.id}>
+                          <article class="place-card paper-piece paper-piece--note">
+                            <div class="place-name">
+                              <button
+                                type="button"
+                                class="place-select"
+                                data-place-select
+                                hidden
+                              >
+                                {place.name}
+                              </button>
                               <a
-                                class="place-website"
-                                href={place.website}
+                                class="place-name-link"
+                                href={place.googleMapsUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                aria-label={`${place.name} website`}
                               >
-                                Website
+                                {place.name}
                               </a>
-                            )}
-                            <a
-                              class="place-maps-link"
-                              href={place.googleMapsUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              aria-label={`${place.name} on Google Maps`}
-                            >
-                              Open in Google Maps
-                            </a>
-                          </div>
-                        </article>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </section>
-          ))}
-        </section>
-      ))}
-    </div>
+                            </div>
+                            <p class="place-address">{place.address}</p>
+                            <div class="place-details">
+                              <p class="place-description">{place.description}</p>
+                              {place.tags.length > 0 && (
+                                <ul class="place-tags" aria-label={`${place.name} tags`}>
+                                  {place.tags.map((tag) => (
+                                    <li>{tag}</li>
+                                  ))}
+                                </ul>
+                              )}
+                              {place.notes !== "" && (
+                                <p class="place-notes">{place.notes}</p>
+                              )}
+                              {place.website && (
+                                <a
+                                  class="place-website"
+                                  href={place.website}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  aria-label={`${place.name} website`}
+                                >
+                                  Website
+                                </a>
+                              )}
+                              <a
+                                class="place-maps-link"
+                                href={place.googleMapsUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                aria-label={`${place.name} on Google Maps`}
+                              >
+                                Open in Google Maps
+                              </a>
+                            </div>
+                          </article>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </section>
+            ))}
+          </section>
+        ))}
+      </div>
 
-    <div class="places-empty paper-piece paper-piece--note" data-places-empty hidden>
-      <p>No places match your filters.</p>
-      <button type="button" class="places-clear paper-piece paper-piece--tab" data-places-clear>
-        Clear filters
-      </button>
+      <div class="places-empty paper-piece paper-piece--note" data-places-empty hidden>
+        <p>No places match your filters.</p>
+        <button type="button" class="places-clear paper-piece paper-piece--tab" data-places-clear>
+          Clear filters
+        </button>
+      </div>
     </div>
   </aside>
 

@@ -1,6 +1,26 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
+import {
+  clampPlaceSheetOffset,
+  computePlaceSheetGeometry,
+  computePlaceSheetViewport,
+  DESKTOP_MEDIA_QUERY,
+  distinctPlaceSheetSnaps,
+  nextDistinctPlaceSheetSnap,
+  nextPlaceSheetSnap,
+  resolvePlaceSheetSnap,
+  SHEET_DRAG_CLICK_THRESHOLD_PX,
+  SHEET_EDGE_PX,
+  SHEET_FLING_VELOCITY_PX_PER_MS,
+  SHEET_HALF_FRACTION,
+  SHEET_HALF_MIN_EXTRA_PX,
+  SHEET_HALF_MIN_MAP_BAND_PX,
+  SHEET_PEEK_PX,
+  SHEET_SNAPS,
+  SHEET_TOP_GAP_PX,
+  type PlaceSheetGeometry
+} from "../../src/lib/places-sheet";
 
 const root = resolve(import.meta.dirname, "../..");
 
@@ -1068,6 +1088,15 @@ describe("Places data and pure helpers", () => {
       'type="application/json"',
       "data-place-select",
       "data-place-id",
+      "data-places-sheet-handle",
+      "data-places-sheet-body",
+      "places-sidebar-body",
+      'aria-controls="places-sidebar-body"',
+      'aria-expanded="true"',
+      'aria-label="Expand places list"',
+      "places-sheet-handle",
+      "places-sheet-body",
+      "places-sheet-grip",
       "place-select",
       "place-name-link",
       "place-address",
@@ -1313,12 +1342,21 @@ describe("Places data and pure helpers", () => {
     }
     for (const snippet of [
       "min-width: 64rem",
+      "max-width: 63.999rem",
       "calc(100dvh - var(--menubar-height, 5.5rem))",
       "50vh",
       "min-height: 20rem",
       "position: absolute",
       "overflow-y: auto",
-      "20rem"
+      "20rem",
+      ".places-sheet-handle",
+      ".places-sheet-body",
+      ':root[data-places-sheet="active"]',
+      ':root[data-places-sheet="active"] .site-footer',
+      "--places-sheet-shadow",
+      "--places-sheet-visible-height",
+      "scroll-padding-top",
+      "env(safe-area-inset-bottom, 0px)"
     ]) {
       expect(placesCss, `${placesCssPath} contains ${snippet}`).toContain(snippet);
     }
@@ -1467,6 +1505,16 @@ describe("Places data and pure helpers", () => {
     ]) {
       expect(placesCss, `places.css contains ${snippet}`).toContain(snippet);
     }
+    expect(
+      (placesCss.match(/--places-sheet-shadow\s*:/g) ?? []).length,
+      "sheet shadow token is defined in light, explicit dark and system dark blocks"
+    ).toBe(3);
+    const systemDarkStart = placesCss.indexOf("@media (prefers-color-scheme: dark)");
+    expect(systemDarkStart, "system dark token block exists").toBeGreaterThanOrEqual(0);
+    expect(
+      placesCss.slice(systemDarkStart),
+      "system dark block defines the sheet shadow token"
+    ).toContain("--places-sheet-shadow");
     expect(placesCss, "title uses the handwritten token").toMatch(
       /\.places-title\s*\{[^}]*font-family:\s*var\(--font-hand\)/s
     );
@@ -1554,5 +1602,237 @@ describe("Places data and pure helpers", () => {
     ]) {
       expect(css, `${cssPath} contains ${selector}`).toContain(selector);
     }
+  });
+
+  it("WEB-PLACES-008: computes mobile sheet viewport and snap geometry from shared constants", () => {
+    expect(DESKTOP_MEDIA_QUERY).toBe("(min-width: 64rem)");
+    expect(SHEET_SNAPS).toEqual(["peek", "half", "full"]);
+    expect(SHEET_EDGE_PX).toBe(8);
+    expect(SHEET_PEEK_PX).toBe(56);
+    expect(SHEET_TOP_GAP_PX).toBe(12);
+    expect(SHEET_HALF_FRACTION).toBe(0.55);
+    expect(SHEET_HALF_MIN_EXTRA_PX).toBe(192);
+    expect(SHEET_HALF_MIN_MAP_BAND_PX).toBe(200);
+
+    expect(
+      computePlaceSheetViewport({
+        layoutHeight: 844,
+        visualHeight: 844,
+        visualOffsetTop: 0,
+        headerBottom: 64
+      }),
+      "no keyboard or visual viewport offset"
+    ).toEqual({ viewportHeight: 844, headerBottom: 64, layoutShift: 0 });
+
+    expect(
+      computePlaceSheetViewport({
+        layoutHeight: 844,
+        visualHeight: 500,
+        visualOffsetTop: 0,
+        headerBottom: 64
+      }),
+      "on-screen keyboard shrinks the visible viewport"
+    ).toEqual({ viewportHeight: 500, headerBottom: 64, layoutShift: 344 });
+
+    expect(
+      computePlaceSheetViewport({
+        layoutHeight: 844,
+        visualHeight: 500,
+        visualOffsetTop: 100,
+        headerBottom: 64
+      }),
+      "panned visual viewport moves the header out of view"
+    ).toEqual({ viewportHeight: 500, headerBottom: 0, layoutShift: 244 });
+
+    expect(
+      computePlaceSheetViewport({
+        layoutHeight: 844,
+        visualHeight: 500,
+        visualOffsetTop: 0,
+        headerBottom: 640
+      }).headerBottom,
+      "header bottom is clamped to the visible viewport"
+    ).toBe(500);
+
+    const tall = computePlaceSheetGeometry({
+      viewportHeight: 844,
+      headerBottom: 64,
+      topGap: SHEET_TOP_GAP_PX,
+      bottomInset: SHEET_EDGE_PX,
+      peekHeight: SHEET_PEEK_PX
+    });
+    const available = 844 - 64;
+    const expectedFull = available - SHEET_TOP_GAP_PX - SHEET_EDGE_PX;
+    const expectedHalf = available * SHEET_HALF_FRACTION;
+    expect(tall.fullHeight, "full sheet height").toBe(expectedFull);
+    expect(tall.visibleHeight.peek, "peek leaves the handle visible").toBe(SHEET_PEEK_PX);
+    expect(tall.visibleHeight.half, "half uses the viewport fraction").toBeCloseTo(expectedHalf, 5);
+    expect(tall.visibleHeight.full, "full uses the available height").toBe(expectedFull);
+    expect(tall.offset.peek, "peek offset hides the body").toBeCloseTo(expectedFull - SHEET_PEEK_PX, 5);
+    expect(tall.offset.half, "half offset").toBeCloseTo(expectedFull - expectedHalf, 5);
+    expect(tall.offset.full, "full offset is zero").toBe(0);
+
+    const short = computePlaceSheetGeometry({
+      viewportHeight: 568,
+      headerBottom: 56,
+      topGap: SHEET_TOP_GAP_PX,
+      bottomInset: SHEET_EDGE_PX,
+      peekHeight: SHEET_PEEK_PX
+    });
+    const shortAvailable = 568 - 56;
+    expect(short.fullHeight).toBe(shortAvailable - SHEET_TOP_GAP_PX - SHEET_EDGE_PX);
+    expect(short.visibleHeight.half).toBeCloseTo(shortAvailable * SHEET_HALF_FRACTION, 5);
+    expect(short.visibleHeight.half).toBeGreaterThanOrEqual(
+      SHEET_PEEK_PX + SHEET_HALF_MIN_EXTRA_PX
+    );
+
+    const tiny = computePlaceSheetGeometry({
+      viewportHeight: 300,
+      headerBottom: 80,
+      topGap: SHEET_TOP_GAP_PX,
+      bottomInset: SHEET_EDGE_PX,
+      peekHeight: SHEET_PEEK_PX
+    });
+    expect(tiny.fullHeight, "full height shrinks on tiny viewports").toBe(300 - 80 - 12 - 8);
+    expect(
+      tiny.visibleHeight.half,
+      "tiny viewports cap half to keep the minimum map band above the sheet"
+    ).toBe(SHEET_PEEK_PX);
+    expect(tiny.offset.half, "half sits at the peek offset when the map band cap applies").toBe(
+      tiny.fullHeight - SHEET_PEEK_PX
+    );
+
+    const landscape = computePlaceSheetGeometry({
+      viewportHeight: 390,
+      headerBottom: 90,
+      topGap: SHEET_TOP_GAP_PX,
+      bottomInset: 8,
+      peekHeight: SHEET_PEEK_PX
+    });
+    expect(landscape.fullHeight).toBe(390 - 90 - 12 - 8);
+    expect(
+      landscape.visibleHeight.half,
+      "landscape phone half sheet leaves the minimum map band plus the bottom inset"
+    ).toBe(390 - 90 - 8 - SHEET_HALF_MIN_MAP_BAND_PX);
+    expect(
+      390 - 90 - 8 - landscape.visibleHeight.half,
+      "map band between menubar and sheet top"
+    ).toBe(SHEET_HALF_MIN_MAP_BAND_PX);
+
+    const degenerate = computePlaceSheetGeometry({
+      viewportHeight: 320,
+      headerBottom: 68,
+      topGap: SHEET_TOP_GAP_PX,
+      bottomInset: 8,
+      peekHeight: SHEET_PEEK_PX
+    });
+    expect(degenerate.fullHeight).toBe(320 - 68 - 12 - 8);
+    expect(
+      degenerate.visibleHeight.half,
+      "very short viewports collapse half to peek instead of squeezing out the map"
+    ).toBe(SHEET_PEEK_PX);
+    expect(degenerate.offset.half).toBe(degenerate.offset.peek);
+    expect(distinctPlaceSheetSnaps(degenerate), "degenerate half is skipped").toEqual([
+      "peek",
+      "full"
+    ]);
+    expect(nextDistinctPlaceSheetSnap("peek", degenerate)).toBe("full");
+    expect(nextDistinctPlaceSheetSnap("half", degenerate)).toBe("full");
+    expect(nextDistinctPlaceSheetSnap("full", degenerate)).toBe("peek");
+    expect(
+      resolvePlaceSheetSnap({
+        offset: degenerate.offset.peek,
+        velocityY: -0.6,
+        geometry: degenerate
+      }),
+      "upward fling from peek reaches full without stopping at degenerate half"
+    ).toBe("full");
+    expect(
+      resolvePlaceSheetSnap({
+        offset: degenerate.offset.peek - 10,
+        velocityY: 0,
+        geometry: degenerate
+      }),
+      "nearest release toward peek in degenerate geometry"
+    ).toBe("peek");
+
+    const cramped = computePlaceSheetGeometry({
+      viewportHeight: 100,
+      headerBottom: 80,
+      topGap: SHEET_TOP_GAP_PX,
+      bottomInset: SHEET_EDGE_PX,
+      peekHeight: SHEET_PEEK_PX
+    });
+    expect(cramped.fullHeight, "full height never drops below peek").toBe(SHEET_PEEK_PX);
+    expect(cramped.visibleHeight.peek).toBe(SHEET_PEEK_PX);
+    expect(cramped.offset.peek).toBe(0);
+  });
+
+  it("WEB-PLACES-008: cycles sheet snaps and clamps dragged offsets between full and peek", () => {
+    expect(nextPlaceSheetSnap("peek")).toBe("half");
+    expect(nextPlaceSheetSnap("half")).toBe("full");
+    expect(nextPlaceSheetSnap("full")).toBe("peek");
+
+    const geometry = computePlaceSheetGeometry({
+      viewportHeight: 844,
+      headerBottom: 64,
+      topGap: SHEET_TOP_GAP_PX,
+      bottomInset: SHEET_EDGE_PX,
+      peekHeight: SHEET_PEEK_PX
+    });
+    expect(clampPlaceSheetOffset(-40, geometry), "clamped at full").toBe(0);
+    expect(clampPlaceSheetOffset(geometry.offset.peek + 40, geometry), "clamped at peek").toBe(
+      geometry.offset.peek
+    );
+    expect(clampPlaceSheetOffset(123.5, geometry), "inside bounds untouched").toBe(123.5);
+  });
+
+  it("WEB-PLACES-009: resolves drag release to nearest or fling-direction sheet snap", () => {
+    expect(SHEET_FLING_VELOCITY_PX_PER_MS).toBe(0.5);
+    expect(SHEET_DRAG_CLICK_THRESHOLD_PX).toBe(6);
+    const geometry: PlaceSheetGeometry = computePlaceSheetGeometry({
+      viewportHeight: 844,
+      headerBottom: 64,
+      topGap: SHEET_TOP_GAP_PX,
+      bottomInset: SHEET_EDGE_PX,
+      peekHeight: SHEET_PEEK_PX
+    });
+
+    expect(
+      resolvePlaceSheetSnap({ offset: geometry.offset.half + 10, velocityY: 0, geometry }),
+      "slow release snaps to nearest"
+    ).toBe("half");
+    expect(
+      resolvePlaceSheetSnap({
+        offset: geometry.offset.half + (geometry.offset.peek - geometry.offset.half) * 0.6,
+        velocityY: 0,
+        geometry
+      }),
+      "slow release near peek snaps to peek"
+    ).toBe("peek");
+    expect(
+      resolvePlaceSheetSnap({ offset: geometry.offset.half, velocityY: -0.49, geometry }),
+      "velocity below threshold uses nearest"
+    ).toBe("half");
+    expect(
+      resolvePlaceSheetSnap({ offset: geometry.offset.half, velocityY: -0.5, geometry }),
+      "upward fling at threshold moves toward full"
+    ).toBe("full");
+    expect(
+      resolvePlaceSheetSnap({ offset: geometry.offset.half, velocityY: 0.8, geometry }),
+      "downward fling moves toward peek"
+    ).toBe("peek");
+    expect(
+      resolvePlaceSheetSnap({ offset: 0, velocityY: -2, geometry }),
+      "upward fling at full stays full"
+    ).toBe("full");
+    expect(
+      resolvePlaceSheetSnap({ offset: geometry.offset.peek, velocityY: 2, geometry }),
+      "downward fling at peek stays peek"
+    ).toBe("peek");
+    expect(
+      resolvePlaceSheetSnap({ offset: 8, velocityY: 0.9, geometry }),
+      "downward fling from nearest full moves to half"
+    ).toBe("half");
   });
 });

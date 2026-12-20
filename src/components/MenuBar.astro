@@ -12,7 +12,10 @@ const meta = PAGE_META[page];
 const inactiveTabs = MENU_TABS.filter((tab) => tab.key !== meta.activeTab);
 ---
 
-<header class="menubar" style={`--page-colour:${meta.colour}`}>
+<header
+  class:list={["menubar", { "menubar--sticky": page === "places" }]}
+  style={`--page-colour:${meta.colour}`}
+>
   <svg
     class="menubar-sheet"
     data-menubar-sheet

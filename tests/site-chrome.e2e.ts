@@ -56,6 +56,48 @@ test("WEB-FRAME-002: shows Home, Projects, Posts and Places tabs on every page a
   }
 });
 
+test("WEB-FRAME-002: anchors the menubar to the top only on /places", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+
+  await page.goto("/posts");
+  const normalBefore = await page.locator("header.menubar").evaluate((header) => {
+    const rect = header.getBoundingClientRect();
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    return {
+      top: rect.top,
+      stickyClass: header.classList.contains("menubar--sticky")
+    };
+  });
+  expect(normalBefore.stickyClass, "non-places menubar is not sticky").toBe(false);
+  const normalAfter = await page.locator("header.menubar").evaluate((header) => {
+    const rect = header.getBoundingClientRect();
+    return { top: rect.top, scrollY: window.scrollY };
+  });
+  expect(normalAfter.scrollY, "non-places page scrolls").toBeGreaterThan(0);
+  expect(normalAfter.top, "non-places menubar scrolls away").toBeLessThan(0);
+
+  await page.goto("/places");
+  await expect(page.locator('[data-places-ready="true"]')).toHaveCount(1);
+  const stickyBefore = await page.locator("header.menubar").evaluate((header) => {
+    const rect = header.getBoundingClientRect();
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    return {
+      top: rect.top,
+      stickyClass: header.classList.contains("menubar--sticky")
+    };
+  });
+  expect(stickyBefore.stickyClass, "/places menubar is sticky").toBe(true);
+  const stickyAfter = await page.locator("header.menubar").evaluate((header) => {
+    const rect = header.getBoundingClientRect();
+    return { top: rect.top, scrollY: window.scrollY };
+  });
+  expect(stickyAfter.scrollY, "/places desktop page can scroll to footer").toBeGreaterThan(0);
+  expect(
+    Math.abs(stickyAfter.top),
+    "/places menubar stays at the top after scrolling"
+  ).toBeLessThanOrEqual(1);
+});
+
 test("WEB-FRAME-003: shows legal text, RSS and a single theme control in the footer without contact links", async ({ page }) => {
   const year = new Date().getFullYear();
   const paths = [
@@ -78,6 +120,12 @@ test("WEB-FRAME-003: shows legal text, RSS and a single theme control in the foo
     }
 
     const footer = page.locator("footer.site-footer");
+    if (path === "/places") {
+      await expect(page.locator("html")).toHaveAttribute("data-places-sheet", "active");
+      await expect(footer, "/places mobile footer is hidden while the sheet is active").toHaveCount(1);
+      await expect(footer).toBeHidden();
+      continue;
+    }
     await expect(footer).toBeVisible();
     await expect(footer.locator("#contact")).toHaveCount(0);
     await expect(footer.locator('a[target="_blank"]')).toHaveCount(0);
@@ -102,6 +150,10 @@ test("WEB-FRAME-003: shows legal text, RSS and a single theme control in the foo
     expect(text).toContain(String(year));
     expect(text).toContain("Clarence Siew");
   }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/places");
+  await expect(page.locator("footer.site-footer"), "/places desktop footer stays visible").toBeVisible();
 });
 
 test("WEB-FRAME-004: cycles theme preferences from the footer and persists the choice", async ({ page }) => {

@@ -18,26 +18,27 @@ Depends on: None
 
 ### WEB-FRAME-002 — Global tab menubar
 - Type: must do · Status: implemented · Priority: P0
-- Statement: Every page renders `MenuBar` with `Home`, `Projects`, `Posts` and `Places` links as tabs. The tab for the current page has `aria-current="page"`; `/places` activates the `Places` tab, project and post detail pages activate their parent section tab, while tag and 404 pages have no active tab.
+- Statement: Every page renders `MenuBar` with `Home`, `Projects`, `Posts` and `Places` links as tabs. The tab for the current page has `aria-current="page"`; `/places` activates the `Places` tab, project and post detail pages activate their parent section tab, while tag and 404 pages have no active tab. On `/places` only, `MenuBar` adds the `menubar--sticky` class and the menubar is pinned to the top of the viewport (`position: sticky; top: 0; z-index: 2000`) above the map stage and mobile sheet; every other page keeps the relative menubar.
 - Why: The user asked for a global menubar styled as page tabs; navigation must be consistent on every page and understandable to assistive technology.
-- Code: src/components/MenuBar.astro, src/lib/pages.ts, src/layouts/BaseLayout.astro, src/pages/places/index.astro
+- Code: src/components/MenuBar.astro, src/styles/site-chrome.css, src/lib/pages.ts, src/layouts/BaseLayout.astro, src/pages/places/index.astro
 - Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
-- Links: needs WEB-FRAME-008
+- Links: needs WEB-FRAME-008, related to WEB-PLACES-006
 
 ### WEB-FRAME-003 — Shared footer with legal, RSS and theme control
 - Type: must do · Status: implemented · Priority: P0
-- Statement: Every page renders `SiteFooter` containing copyright text, an RSS link and exactly one theme cycle button. Contact links are not duplicated in the footer (they live in the homepage contact card, WEB-HOME-005), contact is not a menubar tab, and there is no shuffle button or `showShuffle` prop. Footer content shares the centered column defined by WEB-FRAME-010.
+- Statement: Every page renders `SiteFooter` containing copyright text, an RSS link and exactly one theme cycle button. Contact links are not duplicated in the footer (they live in the homepage contact card, WEB-HOME-005), contact is not a menubar tab, and there is no shuffle button or `showShuffle` prop. Footer content shares the centered column defined by WEB-FRAME-010. The footer is hidden by CSS (`display: none`) inside `<64rem` while the `/places` mobile sheet mode is active (`:root[data-places-sheet="active"]`), while remaining in the DOM; it stays visible on desktop `/places`, in the no-JavaScript fallback and on every other page.
 - Why: Legal text, RSS and theme control stay available on every page without competing with the page tabs; the contact card lives on the homepage and the random shuffle interaction has been removed.
-- Code: src/components/SiteFooter.astro, src/layouts/BaseLayout.astro
+- Code: src/components/SiteFooter.astro, src/layouts/BaseLayout.astro, src/styles/places.css
 - Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
-- Links: related to WEB-FRAME-010, WEB-HOME-005
+- Links: related to WEB-FRAME-004, WEB-FRAME-010, WEB-HOME-005, WEB-PLACES-006
 
 ### WEB-FRAME-004 — Theme cycle and persistence
 - Type: must do · Status: implemented · Priority: P0
-- Statement: The footer theme button cycles Auto → Light → Dark → Auto in that order, updates `data-theme-preference`, `data-theme`, the visible label and its aria-label, stores the preference under the `localStorage` key `theme`, dispatches `themechange`, and applies before paint. Dark mode inverts paper and ink while page band and tab colours stay vibrant and tab text stays dark.
+- Statement: The footer theme button cycles Auto → Light → Dark → Auto in that order, updates `data-theme-preference`, `data-theme`, the visible label and its aria-label, stores the preference under the `localStorage` key `theme`, dispatches `themechange`, and applies before paint. Dark mode inverts paper and ink while page band and tab colours stay vibrant and tab text stays dark. Because the theme button lives in the footer, it is not reachable on mobile `/places` while the sheet hides the footer; the saved preference and system theme still apply on load and on every other view.
 - Why: The site already offers three theme modes; moving the control must keep its behaviour and make the poster readable in both themes.
-- Code: src/components/SiteFooter.astro, src/layouts/BaseLayout.astro
+- Code: src/components/SiteFooter.astro, src/layouts/BaseLayout.astro, src/styles/places.css
 - Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
+- Links: related to WEB-FRAME-003
 
 ### WEB-FRAME-005 — Route, content and SEO preservation
 - Type: must do · Status: implemented · Priority: P0
@@ -60,7 +61,7 @@ Depends on: None
 - Why: The Geoform reference disables text selection and uses tiny controls; this personal site should stay readable, copyable and keyboard-friendly.
 - Code: src/styles/main.css, src/styles/site-chrome.css
 - Tests: tests/requirements/site-frame.test.ts, tests/site-chrome.e2e.ts
-- Links: limits WEB-FRAME-001, WEB-FRAME-002, WEB-FRAME-003, WEB-FRAME-004, WEB-FRAME-005, WEB-FRAME-006, WEB-FRAME-008, WEB-FRAME-009, WEB-FRAME-010, WEB-HOME-001, WEB-HOME-002, WEB-HOME-003, WEB-HOME-004, WEB-HOME-005, WEB-CONTENT-001, WEB-CONTENT-002, WEB-CONTENT-003, WEB-CONTENT-004, WEB-CONTENT-005, WEB-CONTENT-006, WEB-PLACES-001, WEB-PLACES-002, WEB-PLACES-003, WEB-PLACES-004, WEB-PLACES-005, WEB-PLACES-006, WEB-PLACES-007
+- Links: limits WEB-FRAME-001, WEB-FRAME-002, WEB-FRAME-003, WEB-FRAME-004, WEB-FRAME-005, WEB-FRAME-006, WEB-FRAME-008, WEB-FRAME-009, WEB-FRAME-010, WEB-HOME-001, WEB-HOME-002, WEB-HOME-003, WEB-HOME-004, WEB-HOME-005, WEB-CONTENT-001, WEB-CONTENT-002, WEB-CONTENT-003, WEB-CONTENT-004, WEB-CONTENT-005, WEB-CONTENT-006, WEB-PLACES-001, WEB-PLACES-002, WEB-PLACES-003, WEB-PLACES-004, WEB-PLACES-005, WEB-PLACES-006, WEB-PLACES-007, WEB-PLACES-008, WEB-PLACES-009
 
 ### WEB-FRAME-008 — Page colours, SVG felt sheet and tab sizing
 - Type: must do · Status: implemented · Priority: P0

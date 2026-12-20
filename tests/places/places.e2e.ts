@@ -872,6 +872,41 @@ test("WEB-PLACES-002: keeps the grouped list, fallback message and Google Maps l
 
     await expect(noJsPage.locator(".leaflet-container")).toHaveCount(0);
     await expect(noJsPage.locator("[data-profile-card]")).toHaveCount(0);
+    await expect(noJsPage.locator("html"), "no-JS page has no active sheet state").not.toHaveAttribute(
+      "data-places-sheet",
+      "active"
+    );
+    await expect(noJsPage.locator("footer.site-footer"), "no-JS footer remains visible").toBeVisible();
+    const noJsLayout = await noJsPage.evaluate(() => {
+      const box = (selector: string) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom, height: rect.height };
+      };
+      return {
+        stage: box(".places-map-stage"),
+        sidebar: box(".places-sidebar"),
+        footer: box(".site-footer")
+      };
+    });
+    expect(noJsLayout.stage, "no-JS map stage box").not.toBeNull();
+    expect(noJsLayout.sidebar, "no-JS sidebar box").not.toBeNull();
+    expect(noJsLayout.footer, "no-JS footer box").not.toBeNull();
+    if (noJsLayout.stage && noJsLayout.sidebar && noJsLayout.footer) {
+      expect(noJsLayout.stage.height, "no-JS map remains a 50vh band").toBeCloseTo(
+        Math.max(844 * 0.5, 320),
+        0
+      );
+      expect(
+        noJsLayout.sidebar.top,
+        "no-JS sidebar flows below the map"
+      ).toBeGreaterThanOrEqual(noJsLayout.stage.bottom - 1);
+      expect(
+        noJsLayout.footer.top,
+        "no-JS footer follows the flowing sidebar"
+      ).toBeGreaterThanOrEqual(noJsLayout.sidebar.bottom - 1);
+    }
   } finally {
     await context.close();
   }
@@ -1622,6 +1657,9 @@ test("WEB-PLACES-004: keeps map bounds, revealed markers and popups clear of the
   for (const [width, height] of [
     [1024, 768],
     [1440, 900],
+    [844, 390],
+    [390, 450],
+    [568, 320],
     [390, 844],
     [320, 568]
   ] as const) {
@@ -1694,6 +1732,11 @@ test("WEB-PLACES-004: keeps map bounds, revealed markers and popups clear of the
           markerBox.left,
           `${width}px marker/cluster ${index} clears desktop sidebar`
         ).toBeGreaterThanOrEqual(initial.sidebar.right - 1);
+      } else {
+        expect(
+          markerBox.bottom,
+          `${width}px marker/cluster ${index} stays above the half sheet`
+        ).toBeLessThanOrEqual(initial.sidebar.top + 1);
       }
     }
     if (width >= 1024) {
@@ -1724,14 +1767,22 @@ test("WEB-PLACES-004: keeps map bounds, revealed markers and popups clear of the
           height: rect.height
         };
       };
+      const markerElement = document.querySelector<HTMLElement>(
+        `[data-place-marker-id="${placeId}"]`
+      );
       return {
         popup: boxOf(".leaflet-popup"),
         marker: boxOf(`[data-place-marker-id="${placeId}"]`),
+        markerLayoutWidth: markerElement?.offsetWidth ?? 0,
+        markerLayoutHeight: markerElement?.offsetHeight ?? 0,
         zoom: boxOf(".leaflet-control-zoom"),
         attribution: boxOf(".leaflet-control-attribution"),
         sidebar: boxOf(".places-sidebar"),
         stage: boxOf(".places-map-stage"),
-        close: boxOf(".leaflet-popup .leaflet-popup-close-button")
+        close: boxOf(".leaflet-popup .leaflet-popup-close-button"),
+        sheetSnap:
+          document.querySelector<HTMLElement>(".places-sidebar")?.dataset.sheetSnap ?? "",
+        sheetActive: document.documentElement.dataset.placesSheet === "active"
       };
     }, place.id);
 
@@ -1779,6 +1830,19 @@ test("WEB-PLACES-004: keeps map bounds, revealed markers and popups clear of the
         popupBox.left,
         `${width}px revealed popup clears sidebar`
       ).toBeGreaterThanOrEqual(sidebarBox.right - 1);
+    } else {
+      expect(opened.sheetActive, `${width}px mobile sheet is active`).toBe(true);
+      expect(opened.sheetSnap, `${width}px selecting a place collapses sheet to peek`).toBe(
+        "peek"
+      );
+      expect(
+        markerBox.bottom,
+        `${width}px revealed marker stays above the peek sheet`
+      ).toBeLessThanOrEqual(sidebarBox.top + 1);
+      expect(
+        popupBox.bottom,
+        `${width}px revealed popup stays above the peek sheet`
+      ).toBeLessThanOrEqual(sidebarBox.top + 1);
     }
     expect(insideBounds(markerBox, stageBox), `${width}px revealed marker inside stage`).toBe(true);
     expect(insideBounds(popupBox, stageBox), `${width}px revealed popup inside stage`).toBe(true);
@@ -1804,8 +1868,8 @@ test("WEB-PLACES-004: keeps map bounds, revealed markers and popups clear of the
     expect(insideBounds(closeBox, viewportBox), `${width}px popup close inside viewport`).toBe(true);
     expect(closeBox.width, `${width}px popup close touch width`).toBeGreaterThanOrEqual(44);
     expect(closeBox.height, `${width}px popup close touch height`).toBeGreaterThanOrEqual(44);
-    expect(markerBox.width, `${width}px revealed marker touch width`).toBeGreaterThanOrEqual(44);
-    expect(markerBox.height, `${width}px revealed marker touch height`).toBeGreaterThanOrEqual(44);
+    expect(opened.markerLayoutWidth, `${width}px revealed marker touch width`).toBeGreaterThanOrEqual(44);
+    expect(opened.markerLayoutHeight, `${width}px revealed marker touch height`).toBeGreaterThanOrEqual(44);
     if (width === 320 || width === 390) {
       expect(
         popupBox.left,
@@ -2174,8 +2238,11 @@ test("WEB-PLACES-005: restores and updates URL query state with replaceState", a
 test("WEB-PLACES-006: keeps the full-bleed layout usable from 320px to 1920px", async ({ page }) => {
   const viewports: [number, number][] = [
     [320, 568],
+    [390, 450],
     [390, 844],
+    [568, 320],
     [768, 1024],
+    [844, 390],
     [1024, 768],
     [1440, 900],
     [1920, 1080]
@@ -2227,26 +2294,47 @@ test("WEB-PLACES-006: keeps the full-bleed layout usable from 320px to 1920px", 
           height: rect.height
         };
       };
+      const headerElement = document.querySelector<HTMLElement>("header.menubar");
       const sidebarElement = document.querySelector<HTMLElement>(".places-sidebar");
       const sidebarStyle = sidebarElement ? getComputedStyle(sidebarElement) : null;
+      const bodyElement = document.querySelector<HTMLElement>("[data-places-sheet-body]");
+      const bodyStyle = bodyElement ? getComputedStyle(bodyElement) : null;
+      const handleElement = document.querySelector<HTMLElement>("[data-places-sheet-handle]");
+      const footerElement = document.querySelector<HTMLElement>(".site-footer");
       return {
         innerWidth: window.innerWidth,
         innerHeight: window.innerHeight,
         header: box("header.menubar"),
+        headerPosition: headerElement ? getComputedStyle(headerElement).position : "",
         stage: box(".places-map-stage"),
         sidebar: box(".places-sidebar"),
         zoom: box(".leaflet-control-zoom"),
         footer: box(".site-footer"),
+        footerDisplay: footerElement ? getComputedStyle(footerElement).display : "",
+        sheetActive: document.documentElement.dataset.placesSheet === "active",
+        sheetSnap: sidebarElement?.dataset.sheetSnap ?? "",
         sidebarPosition: sidebarStyle?.position ?? "",
         sidebarOverflowY: sidebarStyle?.overflowY ?? "",
         sidebarBoxShadow: sidebarStyle?.boxShadow ?? "",
         sidebarBorderRightWidth: sidebarStyle
           ? Number.parseFloat(sidebarStyle.borderRightWidth)
           : 0,
+        sidebarBorderRadius: sidebarStyle?.borderRadius ?? "",
+        sidebarBackgroundImage: sidebarStyle?.backgroundImage ?? "",
         sidebarPaddingLeft: sidebarStyle ? Number.parseFloat(sidebarStyle.paddingLeft) : 0,
         sidebarPaddingRight: sidebarStyle ? Number.parseFloat(sidebarStyle.paddingRight) : 0,
         sidebarScrollHeight: sidebarElement?.scrollHeight ?? 0,
-        sidebarClientHeight: sidebarElement?.clientHeight ?? 0
+        sidebarClientHeight: sidebarElement?.clientHeight ?? 0,
+        bodyHeight: bodyElement?.getBoundingClientRect().height ?? 0,
+        bodyPaddingLeft: bodyStyle ? Number.parseFloat(bodyStyle.paddingLeft) : 0,
+        bodyPaddingRight: bodyStyle ? Number.parseFloat(bodyStyle.paddingRight) : 0,
+        bodyOverflowY: bodyStyle?.overflowY ?? "",
+        bodyScrollHeight: bodyElement?.scrollHeight ?? 0,
+        bodyClientHeight: bodyElement?.clientHeight ?? 0,
+        handleHeight: box("[data-places-sheet-handle]")?.height ?? 0,
+        handleDisplay: handleElement ? getComputedStyle(handleElement).display : "",
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        documentScrollHeight: document.documentElement.scrollHeight
       };
     });
 
@@ -2265,6 +2353,11 @@ test("WEB-PLACES-006: keeps the full-bleed layout usable from 320px to 1920px", 
     expect(Math.abs(stage.width - width), `${width}px map stage width`).toBeLessThanOrEqual(1);
 
     if (width >= 1024) {
+      expect(metrics.headerPosition, `${width}px menubar is sticky`).toBe("sticky");
+      expect(Math.abs(header.top), `${width}px sticky menubar at top`).toBeLessThanOrEqual(1);
+      expect(metrics.sheetActive, `${width}px sheet inactive on desktop`).toBe(false);
+      expect(metrics.footerDisplay, `${width}px desktop footer visible`).not.toBe("none");
+      expect(metrics.handleDisplay, `${width}px handle hidden on desktop`).toBe("none");
       expect(Math.abs(stage.top - header.bottom), `${width}px stage starts below menubar`).toBeLessThanOrEqual(2);
       expect(
         Math.abs(stage.height - (height - header.height)),
@@ -2302,21 +2395,69 @@ test("WEB-PLACES-006: keeps the full-bleed layout usable from 320px to 1920px", 
       expect(footer.top, `${width}px footer follows map stage`).toBeGreaterThanOrEqual(stage.bottom - 1);
       expect(zoom.left, `${width}px zoom control clear of sidebar`).toBeGreaterThan(sidebar.right - 1);
     } else {
-      const expectedStageHeight = Math.max(height * 0.5, 320);
+      expect(metrics.headerPosition, `${width}px narrow menubar is sticky`).toBe("sticky");
+      expect(Math.abs(header.top), `${width}px sticky menubar sits at top`).toBeLessThanOrEqual(1);
+      expect(metrics.sheetActive, `${width}px mobile sheet is active`).toBe(true);
+      expect(metrics.sheetSnap, `${width}px sheet starts half open`).toBe("half");
+      expect(metrics.footerDisplay, `${width}px footer is hidden`).toBe("none");
+      expect(metrics.handleDisplay, `${width}px handle is shown`).toBe("flex");
+      expect(metrics.handleHeight, `${width}px handle touch height`).toBeGreaterThanOrEqual(44);
+      expect(Math.abs(stage.top - header.bottom), `${width}px stage starts below menubar`).toBeLessThanOrEqual(2);
       expect(
-        Math.abs(stage.height - expectedStageHeight),
-        `${width}px narrow map stage height`
+        Math.abs(stage.height - (height - header.height)),
+        `${width}px stage fills the space below the menubar`
       ).toBeLessThanOrEqual(3);
-      expect(sidebar.top, `${width}px sidebar flows below stage`).toBeGreaterThanOrEqual(stage.bottom - 1);
-      expect(metrics.sidebarPosition, `${width}px sidebar flows normally`).not.toBe("absolute");
+      expect(metrics.sidebarPosition, `${width}px sidebar becomes a fixed sheet`).toBe("fixed");
+      const available = height - header.height;
+      const fullHeight = Math.max(56, available - 12 - 8);
+      const halfVisible = Math.min(
+        fullHeight,
+        Math.max(56 + 192, available * 0.55),
+        Math.max(56, available - 8 - 200)
+      );
+      const expectedTop = height - 8 - halfVisible;
+      expect(sidebar.left, `${width}px sheet left gap`).toBeCloseTo(8, 0);
+      expect(sidebar.right, `${width}px sheet right gap`).toBeCloseTo(width - 8, 0);
+      expect(sidebar.width, `${width}px sheet width`).toBeCloseTo(width - 16, 0);
+      expect(sidebar.top, `${width}px half sheet top`).toBeCloseTo(expectedTop, 0);
       expect(
-        metrics.sidebarPaddingLeft,
-        `${width}px narrow sidebar left padding tightened`
-      ).toBeLessThanOrEqual(12.5);
+        Math.abs(sidebar.bottom - (height - 8)),
+        `${width}px card bottom stays inside the viewport with a bottom gap`
+      ).toBeLessThanOrEqual(2);
       expect(
-        metrics.sidebarPaddingRight,
-        `${width}px narrow sidebar right padding tightened`
-      ).toBeLessThanOrEqual(12.5);
+        Math.abs(sidebar.height - halfVisible),
+        `${width}px visible card height equals the half snap height`
+      ).toBeLessThanOrEqual(2);
+      if (halfVisible > 56.5) {
+        expect(
+          sidebar.top - header.bottom,
+          `${width}px half sheet leaves at least 200px of map above it`
+        ).toBeGreaterThanOrEqual(199);
+      }
+      expect(metrics.sidebarOverflowY, `${width}px sheet clips its paper card`).toBe("hidden");
+      expect(metrics.sidebarBoxShadow, `${width}px sheet has an upward paper shadow`).not.toBe("none");
+      expect(metrics.sidebarBorderRadius, `${width}px sheet has rounded paper corners`).not.toBe("0px");
+      expect(metrics.sidebarBackgroundImage, `${width}px sheet keeps paper grain`).toContain(
+        "paper-grain-light.webp"
+      );
+      expect(metrics.sidebarPaddingLeft, `${width}px sheet side padding moves to body`).toBe(0);
+      expect(metrics.sidebarPaddingRight, `${width}px sheet side padding moves to body`).toBe(0);
+      expect(metrics.bodyPaddingLeft, `${width}px sheet body left padding`).toBeCloseTo(12, 1);
+      expect(metrics.bodyPaddingRight, `${width}px sheet body right padding`).toBeCloseTo(12, 1);
+      expect(metrics.bodyOverflowY, `${width}px sheet body scrolls`).toBe("auto");
+      expect(
+        metrics.bodyScrollHeight,
+        `${width}px sheet body has scrollable place list`
+      ).toBeGreaterThan(metrics.bodyClientHeight);
+      expect(
+        Math.abs(metrics.bodyHeight - (halfVisible - 56)),
+        `${width}px sheet body viewport matches visible sheet`
+      ).toBeLessThanOrEqual(1);
+      expect(metrics.htmlOverflow, `${width}px page scroll locked`).toBe("hidden");
+      expect(
+        metrics.documentScrollHeight,
+        `${width}px page cannot grow beyond viewport`
+      ).toBeLessThanOrEqual(height + 1);
       expect(zoom.left, `${width}px zoom inside stage left`).toBeGreaterThanOrEqual(stage.left - 1);
       expect(zoom.right, `${width}px zoom inside stage right`).toBeLessThanOrEqual(stage.right + 1);
       expect(zoom.top, `${width}px zoom inside stage top`).toBeGreaterThanOrEqual(stage.top - 1);
@@ -2343,20 +2484,31 @@ test("WEB-PLACES-006: keeps the full-bleed layout usable from 320px to 1920px", 
       const flow = await page.evaluate(() => {
         const stageElement = document.querySelector<HTMLElement>(".places-map-stage");
         const sidebarElement = document.querySelector<HTMLElement>(".places-sidebar");
-        if (!stageElement || !sidebarElement) return null;
+        const headerElement = document.querySelector<HTMLElement>("header.menubar");
+        if (!stageElement || !sidebarElement || !headerElement) return null;
         const stageRect = stageElement.getBoundingClientRect();
         const sidebarRect = sidebarElement.getBoundingClientRect();
+        const headerRect = headerElement.getBoundingClientRect();
         return {
           stagePrecedesSidebar: Boolean(
             stageElement.compareDocumentPosition(sidebarElement) &
               Node.DOCUMENT_POSITION_FOLLOWING
           ),
-          stageAboveSidebar: stageRect.bottom <= sidebarRect.top + 1
+          sidebarFixed: getComputedStyle(sidebarElement).position === "fixed",
+          sidebarTop: sidebarRect.top,
+          headerBottom: headerRect.bottom,
+          stageBottom: stageRect.bottom
         };
       });
       expect(flow, `${width}px flow order snapshot`).not.toBeNull();
       expect(flow?.stagePrecedesSidebar, `${width}px map stage precedes sidebar in DOM`).toBe(true);
-      expect(flow?.stageAboveSidebar, `${width}px map stage visually above sidebar`).toBe(true);
+      expect(flow?.sidebarFixed, `${width}px sidebar overlays the map`).toBe(true);
+      expect(flow?.sidebarTop ?? -1, `${width}px sheet sits below the menubar`).toBeGreaterThanOrEqual(
+        (flow?.headerBottom ?? Infinity) - 1
+      );
+      expect(flow?.sidebarTop ?? Infinity, `${width}px sheet starts within the map stage`).toBeLessThanOrEqual(
+        flow?.stageBottom ?? -1
+      );
 
       await page.locator(".menubar-tab").last().focus();
       await page.keyboard.press("Tab");
@@ -3000,4 +3152,743 @@ test("WEB-PLACES-007: loads map assets and requests tiles only on /places", asyn
   await expect
     .poll(() => journalAssets().some((url) => url.includes("/nothing-you-could-do.woff2")))
     .toBe(true);
+});
+
+test("WEB-PLACES-008: opens the mobile paper sheet at half with accessible snap controls and inert focus handling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoReady(page, "/places");
+
+  const html = page.locator("html");
+  const sidebar = page.locator(".places-sidebar");
+  const handle = page.locator("[data-places-sheet-handle]");
+  const body = page.locator("[data-places-sheet-body]");
+
+  await expect(html).toHaveAttribute("data-places-sheet", "active");
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await expect(handle).toBeVisible();
+  await expect(handle).toHaveAttribute("type", "button");
+  await expect(handle).toHaveAttribute("aria-controls", "places-sidebar-body");
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
+  await expect(handle).toHaveAttribute("aria-label", "Expand places list");
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(false);
+  await expect(body).not.toHaveAttribute("aria-hidden");
+  await expect(page.locator(".site-footer")).toBeHidden();
+
+  expect(
+    await page.evaluate(() => {
+      window.scrollTo(0, 400);
+      return window.scrollY;
+    }),
+    "mobile sheet page does not scroll"
+  ).toBe(0);
+
+  await handle.click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "full");
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
+  await expect(handle).toHaveAttribute("aria-label", "Collapse places list");
+
+  await handle.click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+  await expect(handle).toHaveAttribute("aria-expanded", "false");
+  await expect(handle).toHaveAttribute("aria-label", "Show places list");
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+  await expect(body).toHaveAttribute("aria-hidden", "true");
+  await expect
+    .poll(() => sidebar.evaluate((element) => element.getBoundingClientRect().height))
+    .toBeLessThanOrEqual(57);
+  const peekCard = await page.evaluate(() => {
+    const sheet = document.querySelector<HTMLElement>(".places-sidebar")?.getBoundingClientRect();
+    const sheetBody = document
+      .querySelector<HTMLElement>("[data-places-sheet-body]")
+      ?.getBoundingClientRect();
+    const handleEl = document
+      .querySelector<HTMLElement>("[data-places-sheet-handle]")
+      ?.getBoundingClientRect();
+    return sheet && sheetBody && handleEl
+      ? {
+          top: sheet.top,
+          bottom: sheet.bottom,
+          height: sheet.height,
+          bodyHeight: sheetBody.height,
+          handleTop: handleEl.top,
+          handleBottom: handleEl.bottom,
+          viewportHeight: window.innerHeight
+        }
+      : null;
+  });
+  expect(peekCard, "peek card measurements").not.toBeNull();
+  if (peekCard) {
+    expect(peekCard.height, "peek card is only the handle height").toBeCloseTo(56, 0);
+    expect(peekCard.top, "peek card top").toBeCloseTo(peekCard.viewportHeight - 8 - 56, 0);
+    expect(peekCard.bottom, "peek card bottom keeps the 8px gap").toBeCloseTo(
+      peekCard.viewportHeight - 8,
+      0
+    );
+    expect(peekCard.bodyHeight, "peek body collapses to zero height").toBe(0);
+    expect(
+      Math.abs(peekCard.handleTop - peekCard.top),
+      "handle fills the peek card top"
+    ).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(peekCard.handleBottom - peekCard.bottom),
+      "handle fills the peek card bottom"
+    ).toBeLessThanOrEqual(1);
+  }
+  expect(
+    await page.evaluate(() => {
+      const sheetBody = document.querySelector<HTMLElement>("[data-places-sheet-body]");
+      sheetBody?.querySelector<HTMLElement>(".place-select")?.focus();
+      return sheetBody?.contains(document.activeElement) ?? true;
+    }),
+    "inert body contents cannot receive focus at peek"
+  ).toBe(false);
+
+  await handle.focus();
+  await page.keyboard.press("Enter");
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await expect(handle).toHaveAttribute("aria-label", "Expand places list");
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(false);
+  await expect(body).not.toHaveAttribute("aria-hidden");
+
+  await handle.focus();
+  await page.keyboard.press("Space");
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "full");
+  await expect(handle).toHaveAttribute("aria-label", "Collapse places list");
+  await handle.focus();
+  await page.keyboard.press("Space");
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+  await expect(handle).toHaveAttribute("aria-expanded", "false");
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+  await handle.focus();
+  await page.keyboard.press("Enter");
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
+
+  const firstPlace = page.locator(".place-select").first();
+  await firstPlace.focus();
+  expect(
+    await page.evaluate(() => document.activeElement?.classList.contains("place-select")),
+    "place button is focusable while sheet is open"
+  ).toBe(true);
+
+  await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>("[data-places-sheet-handle]")?.click();
+  });
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "full");
+  expect(
+    await page.evaluate(() => document.activeElement?.classList.contains("place-select")),
+    "expanding to full does not steal focus"
+  ).toBe(true);
+
+  await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>("[data-places-sheet-handle]")?.click();
+  });
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+  expect(
+    await page.evaluate(() => document.activeElement?.matches("[data-places-sheet-handle]")),
+    "collapsing from inside the body returns focus to the handle"
+  ).toBe(true);
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+
+  await handle.focus();
+  await page.keyboard.press("Tab");
+  expect(
+    await page.evaluate(() => {
+      const sheetBody = document.querySelector<HTMLElement>("[data-places-sheet-body]");
+      return sheetBody?.contains(document.activeElement) ?? false;
+    }),
+    "tab order skips the inert body at peek"
+  ).toBe(false);
+});
+
+test("WEB-PLACES-008: collapses to peek when selecting a place and reveals its popup above the sheet", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoReady(page, "/places");
+
+  const sidebar = page.locator(".places-sidebar");
+  const body = page.locator("[data-places-sheet-body]");
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+
+  await page.locator(".place-select").first().click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+  await expect(page.locator(".leaflet-popup")).toBeVisible();
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+
+  const selectedId = await page.locator(".place-item.is-selected").getAttribute("data-place-id");
+  expect(selectedId, "selected place id").toBeTruthy();
+  if (!selectedId) return;
+  expect(new URL(page.url()).searchParams.get("place")).toBe(selectedId);
+  await expect
+    .poll(() => sidebar.evaluate((element) => element.getBoundingClientRect().height))
+    .toBeLessThanOrEqual(57);
+
+  const layout = await page.evaluate((placeId) => {
+    const box = (element: Element | null) => {
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        left: rect.left,
+        right: rect.right,
+        height: rect.height
+      };
+    };
+    return {
+      popup: box(document.querySelector(".leaflet-popup")),
+      marker: box(document.querySelector(`[data-place-marker-id="${placeId}"]`)),
+      sidebar: box(document.querySelector(".places-sidebar")),
+      body: box(document.querySelector("[data-places-sheet-body]")),
+      viewportBottom: window.innerHeight
+    };
+  }, selectedId);
+  expect(layout.popup, "popup box").not.toBeNull();
+  expect(layout.marker, "selected marker box").not.toBeNull();
+  expect(layout.sidebar, "sheet box").not.toBeNull();
+  expect(layout.body, "sheet body box").not.toBeNull();
+  if (layout.popup && layout.marker && layout.sidebar && layout.body) {
+    expect(layout.sidebar.top, "peek sheet top leaves the handle visible").toBeCloseTo(
+      layout.viewportBottom - 8 - 56,
+      0
+    );
+    expect(layout.sidebar.bottom, "peek sheet bottom keeps the bottom gap").toBeCloseTo(
+      layout.viewportBottom - 8,
+      0
+    );
+    expect(layout.sidebar.height, "peek sheet height is the handle").toBeCloseTo(56, 0);
+    expect(layout.body.height, "peek body is collapsed").toBe(0);
+    expect(layout.popup.bottom, "popup stays above the peek sheet").toBeLessThanOrEqual(
+      layout.sidebar.top + 1
+    );
+    expect(layout.marker.bottom, "marker stays above the peek sheet").toBeLessThanOrEqual(
+      layout.sidebar.top + 1
+    );
+    expect(layout.popup.top).toBeGreaterThanOrEqual(0);
+  }
+
+  await page.locator(".leaflet-popup-close-button").click();
+  await expect(page.locator(".leaflet-popup")).toBeHidden();
+  await expect(page.locator(".place-item.is-selected")).toHaveCount(0);
+  await page.locator(`[data-place-marker-id="${selectedId}"]`).click();
+  await expect(page.locator(".leaflet-popup")).toBeVisible();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+
+  await gotoReady(page, `/places?place=${encodeURIComponent(selectedId)}`);
+  await expect(page.locator("html")).toHaveAttribute("data-places-sheet", "active");
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+  await expect(page.locator(".leaflet-popup")).toBeVisible();
+  await expect(page.locator(".site-footer")).toBeHidden();
+  expect(
+    await body.evaluate((element) => (element as HTMLElement).inert),
+    "URL-selected place leaves the body inert at peek"
+  ).toBe(true);
+});
+
+test("WEB-PLACES-008: recomputes sheet geometry on resize and restores the mobile snap across the desktop breakpoint", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoReady(page, "/places");
+
+  const html = page.locator("html");
+  const sidebar = page.locator(".places-sidebar");
+  const handle = page.locator("[data-places-sheet-handle]");
+  await handle.click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "full");
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(html).not.toHaveAttribute("data-places-sheet", "active");
+  await expect
+    .poll(() => sidebar.evaluate((element) => getComputedStyle(element).position))
+    .toBe("absolute");
+  await expect(handle).toBeHidden();
+  await expect(page.locator(".site-footer")).toBeVisible();
+  expect(
+    await sidebar.evaluate((element) => getComputedStyle(element).boxShadow),
+    "desktop sidebar keeps no floating shadow"
+  ).toBe("none");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(html).toHaveAttribute("data-places-sheet", "active");
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "full");
+  await expect(handle).toBeVisible();
+  await expect(page.locator(".site-footer")).toBeHidden();
+
+  const fullMetrics = await page.evaluate(() => {
+    const header = document.querySelector("header.menubar")?.getBoundingClientRect();
+    const sheet = document.querySelector(".places-sidebar")?.getBoundingClientRect();
+    return header && sheet
+      ? { headerBottom: header.bottom, sheetTop: sheet.top, sheetHeight: sheet.height }
+      : null;
+  });
+  expect(fullMetrics).not.toBeNull();
+  if (fullMetrics) {
+    expect(Math.abs(fullMetrics.sheetTop - (fullMetrics.headerBottom + 12))).toBeLessThanOrEqual(2);
+  }
+
+  await page.setViewportSize({ width: 390, height: 640 });
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "full");
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const header = document.querySelector("header.menubar")?.getBoundingClientRect();
+        const sheet = document.querySelector(".places-sidebar")?.getBoundingClientRect();
+        if (!header || !sheet) return Number.POSITIVE_INFINITY;
+        return Math.abs(sheet.height - (window.innerHeight - header.bottom - 12 - 8));
+      })
+    )
+    .toBeLessThanOrEqual(2);
+  const resized = await page.evaluate(() => {
+    const header = document.querySelector("header.menubar")?.getBoundingClientRect();
+    const sheet = document.querySelector(".places-sidebar")?.getBoundingClientRect();
+    const sheetBody = document.querySelector("[data-places-sheet-body]")?.getBoundingClientRect();
+    return header && sheet && sheetBody
+      ? {
+          headerBottom: header.bottom,
+          sheetTop: sheet.top,
+          sheetBottom: sheet.bottom,
+          sheetHeight: sheet.height,
+          bodyHeight: sheetBody.height,
+          viewportHeight: window.innerHeight
+        }
+      : null;
+  });
+  expect(resized).not.toBeNull();
+  if (resized) {
+    const expectedFullHeight = resized.viewportHeight - resized.headerBottom - 12 - 8;
+    expect(Math.abs(resized.sheetHeight - expectedFullHeight)).toBeLessThanOrEqual(2);
+    expect(Math.abs(resized.sheetTop - (resized.headerBottom + 12))).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(resized.sheetBottom - (resized.viewportHeight - 8)),
+      "full sheet keeps its bottom inset"
+    ).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(resized.bodyHeight - (expectedFullHeight - 56)),
+      "full sheet body height"
+    ).toBeLessThanOrEqual(1);
+  }
+
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const stage = document
+          .querySelector<HTMLElement>(".places-map-stage")
+          ?.getBoundingClientRect();
+        if (!stage) return false;
+        const markers = Array.from(
+          document.querySelectorAll<HTMLElement>(".marker-cluster, .place-marker")
+        );
+        return (
+          markers.length > 0 &&
+          markers.every((marker) => {
+            const rect = marker.getBoundingClientRect();
+            return (
+              rect.width > 0 &&
+              rect.left >= -1 &&
+              rect.right <= window.innerWidth + 1 &&
+              rect.top >= stage.top - 1 &&
+              rect.bottom <= stage.bottom + 1
+            );
+          })
+        );
+      })
+    )
+    .toBe(true);
+
+  await handle.click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+  await handle.click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const sheet = document.querySelector<HTMLElement>(".places-sidebar");
+        if (!sheet || sheet.dataset.sheetSnap !== "half") return false;
+        const sheetTop = sheet.getBoundingClientRect().top;
+        const markers = Array.from(
+          document.querySelectorAll<HTMLElement>(".marker-cluster, .place-marker")
+        );
+        return (
+          markers.length > 0 &&
+          markers.every((marker) => marker.getBoundingClientRect().bottom <= sheetTop + 1)
+        );
+      })
+    )
+    .toBe(true);
+});
+
+test("WEB-PLACES-008: treats a degenerate half snap as collapsed and skips it in the snap cycle", async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await gotoReady(page, "/places");
+
+  const sidebar = page.locator(".places-sidebar");
+  const handle = page.locator("[data-places-sheet-handle]");
+  const body = page.locator("[data-places-sheet-body]");
+
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await expect(handle).toHaveAttribute("aria-expanded", "false");
+  await expect(handle).toHaveAttribute("aria-label", "Show places list");
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+  await expect(body).toHaveAttribute("aria-hidden", "true");
+
+  const collapsed = await page.evaluate(() => {
+    const sheet = document.querySelector<HTMLElement>(".places-sidebar")?.getBoundingClientRect();
+    const sheetBody = document
+      .querySelector<HTMLElement>("[data-places-sheet-body]")
+      ?.getBoundingClientRect();
+    return sheet && sheetBody
+      ? { height: sheet.height, bodyHeight: sheetBody.height, bottom: sheet.bottom }
+      : null;
+  });
+  expect(collapsed).not.toBeNull();
+  if (collapsed) {
+    expect(collapsed.height, "degenerate half renders as the 56px peek card").toBeCloseTo(56, 0);
+    expect(collapsed.bodyHeight, "degenerate half body is collapsed").toBe(0);
+    expect(collapsed.bottom, "degenerate card keeps bottom gap").toBeCloseTo(320 - 8, 0);
+  }
+
+  await handle.click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "full");
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
+  await expect(handle).toHaveAttribute("aria-label", "Collapse places list");
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(false);
+  await expect(body).not.toHaveAttribute("aria-hidden");
+
+  await handle.click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+  await handle.click();
+  await expect(sidebar, "click cycle skips degenerate half").toHaveAttribute(
+    "data-sheet-snap",
+    "full"
+  );
+  await handle.focus();
+  await page.keyboard.press("Space");
+  await expect(sidebar, "keyboard cycle skips degenerate half").toHaveAttribute(
+    "data-sheet-snap",
+    "peek"
+  );
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+  await handle.click();
+  await expect(sidebar, "half is reachable again on a tall viewport").toHaveAttribute(
+    "data-sheet-snap",
+    "half"
+  );
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
+  await expect(handle).toHaveAttribute("aria-label", "Expand places list");
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(false);
+
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await expect(handle).toHaveAttribute("aria-expanded", "false");
+  await expect(handle).toHaveAttribute("aria-label", "Show places list");
+  expect(
+    await body.evaluate((element) => (element as HTMLElement).inert),
+    "shrinking while half open collapses the hidden body"
+  ).toBe(true);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
+  await expect(handle).toHaveAttribute("aria-label", "Expand places list");
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(false);
+});
+
+test("WEB-PLACES-008: keeps the area picker operable inside the open mobile sheet", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoReady(page, "/places");
+
+  const sidebar = page.locator(".places-sidebar");
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await openFilters(page);
+  const trigger = page.locator("[data-places-area-trigger]");
+  await trigger.click();
+  const popover = page.locator("[data-places-area-popover]");
+  await expect(popover).toBeVisible();
+  await expect(popover.locator('input[type="radio"][name="area"]').first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(popover).toBeHidden();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+  await trigger.click();
+  await expect(popover).toBeVisible();
+  await page.locator("[data-places-sheet-handle]").click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "full");
+  await page.locator("[data-places-sheet-handle]").click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+  await expect(popover).toBeHidden();
+  await page.locator("[data-places-sheet-handle]").click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await expect(popover).toBeHidden();
+
+  await trigger.click();
+  await expect(popover).toBeVisible();
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await expect(page.locator("[data-places-sheet-handle]")).toHaveAttribute(
+    "aria-expanded",
+    "false"
+  );
+  await expect(popover, "collapsing the sheet on resize closes the area popover").toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await expect(page.locator("[data-places-sheet-handle]")).toHaveAttribute(
+    "aria-expanded",
+    "true"
+  );
+  await expect(popover, "area popover stays closed after the sheet reopens").toBeHidden();
+});
+
+test("WEB-PLACES-009: drags the handle between snaps with clamping, nearest snapping and click suppression", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoReady(page, "/places");
+
+  const sidebar = page.locator(".places-sidebar");
+  const handle = page.locator("[data-places-sheet-handle]");
+  const body = page.locator("[data-places-sheet-body]");
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+
+  const dragHandleBy = async (deltaY: number, stepDelay = 0, steps = 12) => {
+    const box = await handle.boundingBox();
+    expect(box, "handle bounding box").not.toBeNull();
+    if (!box) return;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let step = 1; step <= steps; step += 1) {
+      await page.mouse.move(x, y + (deltaY * step) / steps);
+      if (stepDelay > 0) await page.waitForTimeout(stepDelay);
+    }
+    await page.mouse.up();
+  };
+
+  const startBox = await handle.boundingBox();
+  expect(startBox).not.toBeNull();
+  if (startBox) {
+    const x = startBox.x + startBox.width / 2;
+    const y = startBox.y + startBox.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 600, { steps: 10 });
+    await expect(sidebar).toHaveAttribute("data-sheet-dragging", "true");
+    const during = await sidebar.evaluate((element) => {
+      const header = document.querySelector("header.menubar")?.getBoundingClientRect();
+      const sheetBody = document
+        .querySelector<HTMLElement>("[data-places-sheet-body]")
+        ?.getBoundingClientRect();
+      return {
+        visibleHeight: Number.parseFloat(
+          element.style.getPropertyValue("--places-sheet-visible-height")
+        ),
+        bodyHeight: sheetBody?.height ?? 0,
+        expectedFull:
+          header !== undefined ? window.innerHeight - header.bottom - 12 - 8 : 0
+      };
+    });
+    expect(during.visibleHeight, "drag clamps at full visible height").toBeCloseTo(
+      during.expectedFull,
+      0
+    );
+    expect(
+      Math.abs(during.bodyHeight - (during.expectedFull - 56)),
+      "body height follows drag progress"
+    ).toBeLessThanOrEqual(1);
+    await page.mouse.up();
+  }
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "full");
+  await expect(sidebar).not.toHaveAttribute("data-sheet-dragging", "true");
+  await page.waitForTimeout(60);
+  await expect(sidebar, "drag release suppresses the synthetic click").toHaveAttribute(
+    "data-sheet-snap",
+    "full"
+  );
+  await page.waitForTimeout(320);
+
+  await dragHandleBy(900);
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+  await expect
+    .poll(() => sidebar.evaluate((element) => element.getBoundingClientRect().height))
+    .toBeLessThanOrEqual(57);
+
+  const peekBox = await handle.boundingBox();
+  expect(peekBox).not.toBeNull();
+  if (peekBox) {
+    expect(Math.abs(peekBox.y + peekBox.height - (844 - 8))).toBeLessThanOrEqual(3);
+  }
+  const peekGeometry = await page.evaluate(() => {
+    const sheet = document.querySelector<HTMLElement>(".places-sidebar")?.getBoundingClientRect();
+    const sheetBody = document
+      .querySelector<HTMLElement>("[data-places-sheet-body]")
+      ?.getBoundingClientRect();
+    return sheet && sheetBody
+      ? { top: sheet.top, bottom: sheet.bottom, height: sheet.height, bodyHeight: sheetBody.height }
+      : null;
+  });
+  expect(peekGeometry).not.toBeNull();
+  if (peekGeometry) {
+    expect(peekGeometry.height, "dragged peek card is only the handle").toBeCloseTo(56, 0);
+    expect(peekGeometry.bottom, "dragged peek card keeps the bottom gap").toBeCloseTo(844 - 8, 0);
+    expect(peekGeometry.top).toBeCloseTo(844 - 8 - 56, 0);
+    expect(peekGeometry.bodyHeight, "dragged peek body collapses").toBe(0);
+  }
+
+  await dragHandleBy(-140, 30);
+  await expect(sidebar, "short slow drag from peek snaps back to peek").toHaveAttribute(
+    "data-sheet-snap",
+    "peek"
+  );
+  expect(await body.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+  await page.waitForTimeout(320);
+
+  await dragHandleBy(-300, 40, 20);
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await page.waitForTimeout(320);
+
+  await handle.click();
+  await expect(sidebar, "normal click still cycles after dragging").toHaveAttribute(
+    "data-sheet-snap",
+    "full"
+  );
+  await handle.click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "peek");
+  await handle.click();
+  await expect(sidebar).toHaveAttribute("data-sheet-snap", "half");
+  await page.waitForTimeout(320);
+
+  const cancelled = await page.evaluate(() => {
+    const handleElement = document.querySelector<HTMLButtonElement>("[data-places-sheet-handle]");
+    if (!handleElement) return null;
+    const eventAt = (type: string, clientY: number) =>
+      new PointerEvent(type, {
+        pointerId: 42,
+        pointerType: "touch",
+        isPrimary: true,
+        button: 0,
+        buttons: type === "pointerup" ? 0 : 1,
+        clientY,
+        bubbles: true,
+        cancelable: true
+      });
+    handleElement.dispatchEvent(eventAt("pointerdown", 400));
+    handleElement.dispatchEvent(eventAt("pointermove", 100));
+    handleElement.dispatchEvent(eventAt("pointercancel", 100));
+    const sidebarElement = document.querySelector<HTMLElement>(".places-sidebar");
+    return {
+      snap: sidebarElement?.dataset.sheetSnap ?? "",
+      dragging: sidebarElement?.dataset.sheetDragging ?? ""
+    };
+  });
+  expect(cancelled, "pointercancel dispatch result").not.toBeNull();
+  expect(cancelled?.snap, "cancelled drag snaps to nearest with zero velocity").toBe("full");
+  expect(cancelled?.dragging, "cancelled drag clears dragging state").toBe("");
+  await handle.click();
+  await expect(sidebar, "pointercancel does not suppress the next click").toHaveAttribute(
+    "data-sheet-snap",
+    "peek"
+  );
+  await page.waitForTimeout(320);
+
+  const touchDrag = await page.evaluate(() => {
+    const handleElement = document.querySelector<HTMLButtonElement>("[data-places-sheet-handle]");
+    if (!handleElement) return null;
+    const eventAt = (type: string, clientY: number) =>
+      new PointerEvent(type, {
+        pointerId: 43,
+        pointerType: "touch",
+        isPrimary: true,
+        button: 0,
+        buttons: type === "pointerup" ? 0 : 1,
+        clientY,
+        bubbles: true,
+        cancelable: true
+      });
+    handleElement.dispatchEvent(eventAt("pointerdown", 500));
+    handleElement.dispatchEvent(eventAt("pointermove", -500));
+    handleElement.dispatchEvent(eventAt("pointerup", -500));
+    const sidebarElement = document.querySelector<HTMLElement>(".places-sidebar");
+    return {
+      snap: sidebarElement?.dataset.sheetSnap ?? "",
+      dragging: sidebarElement?.dataset.sheetDragging ?? ""
+    };
+  });
+  expect(touchDrag, "touch drag dispatch result").not.toBeNull();
+  expect(touchDrag?.snap, "touch drag clamps at full").toBe("full");
+  expect(touchDrag?.dragging).toBe("");
+  await handle.focus();
+  await page.keyboard.press("Space");
+  await expect(sidebar, "keyboard activation works immediately after a touch drag").toHaveAttribute(
+    "data-sheet-snap",
+    "peek"
+  );
+});
+
+test("WEB-PLACES-007: keeps the mobile sheet legible in both themes and disables its transition under reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await gotoReady(page, "/places");
+  await expect(page.locator("html")).toHaveAttribute("data-places-sheet", "active");
+
+  const motion = await page.evaluate(() => {
+    const sidebar = document.querySelector<HTMLElement>(".places-sidebar");
+    const handle = document.querySelector<HTMLElement>("[data-places-sheet-handle]");
+    return {
+      sidebar: sidebar ? getComputedStyle(sidebar).transitionDuration : "",
+      handle: handle ? getComputedStyle(handle).transitionDuration : ""
+    };
+  });
+  expect(motion.sidebar, "sheet snap transition disabled under reduced motion").toBe("0s");
+  expect(motion.handle, "handle interaction transition disabled under reduced motion").toBe("0s");
+
+  const handle = page.locator("[data-places-sheet-handle]");
+  await handle.focus();
+  await expectFocusVisible(handle, "mobile sheet handle");
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const light = await page.evaluate(() => {
+    const sidebar = document.querySelector<HTMLElement>(".places-sidebar");
+    const title = document.querySelector<HTMLElement>(".places-title");
+    if (!sidebar || !title) return null;
+    const style = getComputedStyle(sidebar);
+    return {
+      background: style.backgroundColor,
+      backgroundImage: style.backgroundImage,
+      boxShadow: style.boxShadow,
+      borderRadius: style.borderRadius,
+      titleColor: getComputedStyle(title).color
+    };
+  });
+  expect(light).not.toBeNull();
+  if (light) {
+    expect(light.background).toBe("rgb(244, 238, 226)");
+    expect(light.backgroundImage).toContain("paper-grain-light.webp");
+    expect(light.boxShadow).not.toBe("none");
+    expect(light.borderRadius).not.toBe("0px");
+    expect(contrastRatio(light.titleColor, light.background)).toBeGreaterThanOrEqual(4.5);
+  }
+
+  await page.evaluate(() => {
+    (window as unknown as { setThemePreference: (preference: string) => void }).setThemePreference(
+      "dark"
+    );
+  });
+  const dark = await page.evaluate(() => {
+    const sidebar = document.querySelector<HTMLElement>(".places-sidebar");
+    const title = document.querySelector<HTMLElement>(".places-title");
+    if (!sidebar || !title) return null;
+    const style = getComputedStyle(sidebar);
+    return {
+      background: style.backgroundColor,
+      backgroundImage: style.backgroundImage,
+      boxShadow: style.boxShadow,
+      titleColor: getComputedStyle(title).color
+    };
+  });
+  expect(dark).not.toBeNull();
+  if (dark) {
+    expect(dark.background).toBe("rgb(30, 26, 21)");
+    expect(dark.backgroundImage).toContain("paper-grain-dark.webp");
+    expect(dark.boxShadow).not.toBe("none");
+    expect(contrastRatio(dark.titleColor, dark.background)).toBeGreaterThanOrEqual(4.5);
+  }
 });

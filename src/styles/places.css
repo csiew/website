@@ -6,6 +6,10 @@
   src: url("/fonts/nothing-you-could-do.woff2") format("woff2");
 }
 
+html {
+  scroll-padding-top: calc(var(--menubar-height, 5.5rem) + 0.5rem);
+}
+
 .places-explorer {
   --font-hand: "Nothing You Could Do", "Bradley Hand", "Segoe Print", cursive;
 
@@ -29,6 +33,9 @@
   --places-paper-shadow-drawer:
     0 2px 3px rgba(69, 48, 23, 0.22),
     0 8px 18px rgba(69, 48, 23, 0.22);
+  --places-sheet-shadow:
+    0 -1px 2px rgba(69, 48, 23, 0.2),
+    0 -10px 24px rgba(69, 48, 23, 0.22);
   --places-paper-shadow-field:
     inset 0 2px 4px rgba(75, 53, 27, 0.16),
     inset 0 0 0 1px rgba(255, 252, 244, 0.35),
@@ -83,6 +90,9 @@
   --places-paper-shadow-drawer:
     0 2px 4px rgba(0, 0, 0, 0.5),
     0 9px 20px rgba(0, 0, 0, 0.42);
+  --places-sheet-shadow:
+    0 -1px 3px rgba(0, 0, 0, 0.5),
+    0 -10px 26px rgba(0, 0, 0, 0.45);
   --places-paper-shadow-field:
     inset 0 2px 5px rgba(0, 0, 0, 0.4),
     inset 0 0 0 1px rgba(255, 244, 224, 0.06),
@@ -127,6 +137,9 @@
     --places-paper-shadow-drawer:
       0 2px 4px rgba(0, 0, 0, 0.5),
       0 9px 20px rgba(0, 0, 0, 0.42);
+    --places-sheet-shadow:
+      0 -1px 3px rgba(0, 0, 0, 0.5),
+      0 -10px 26px rgba(0, 0, 0, 0.45);
     --places-paper-shadow-field:
       inset 0 2px 5px rgba(0, 0, 0, 0.4),
       inset 0 0 0 1px rgba(255, 244, 224, 0.06),
@@ -255,6 +268,14 @@
   min-width: 0;
   padding: 0.9rem 0.75rem 1.5rem;
   color: var(--ink);
+}
+
+.places-sheet-handle {
+  display: none;
+}
+
+.places-sheet-body {
+  min-width: 0;
 }
 
 .places-title {
@@ -1080,6 +1101,117 @@
   }
 }
 
+@media (max-width: 63.999rem) {
+  :root[data-places-sheet="active"],
+  :root[data-places-sheet="active"] body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  :root[data-places-sheet="active"] .site-footer {
+    display: none;
+  }
+
+  :root[data-places-sheet="active"] .places-explorer {
+    height: calc(100dvh - var(--menubar-height, 5.5rem));
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  :root[data-places-sheet="active"] .places-map-stage {
+    height: 100%;
+    min-height: 0;
+    border-bottom: 0;
+  }
+
+  :root[data-places-sheet="active"] .places-sidebar {
+    position: fixed;
+    top: auto;
+    right: var(--places-sheet-edge);
+    bottom: calc(
+      var(--places-sheet-edge) + env(safe-area-inset-bottom, 0px) +
+        var(--places-sheet-layout-shift, 0px)
+    );
+    left: var(--places-sheet-edge);
+    z-index: 1500;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    height: var(--places-sheet-visible-height, 3.5rem);
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    --paper-border: 0;
+    --paper-radius: 1.05rem 1.05rem 0.9rem 0.9rem / 0.95rem 0.95rem 0.85rem 0.85rem;
+    --paper-shadow: inset 0 0 0 1px var(--places-paper-edge), var(--places-sheet-shadow);
+  }
+
+  :root[data-places-sheet="active"] .places-sidebar[data-sheet-animated="true"] {
+    transition: height 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  :root[data-places-sheet="active"] .places-sidebar[data-sheet-dragging="true"] {
+    transition: none;
+  }
+
+  :root[data-places-sheet="active"] .places-sheet-handle {
+    display: flex;
+    flex: 0 0 var(--places-sheet-peek, 3.5rem);
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  :root[data-places-sheet="active"]
+    .places-sidebar[data-sheet-dragging="true"]
+    .places-sheet-handle {
+    cursor: grabbing;
+  }
+
+  .places-sheet-grip {
+    display: block;
+    width: 2.75rem;
+    height: 0.28rem;
+    background: rgba(var(--muted-rgb), 0.55);
+    border-radius: 999px;
+  }
+
+  :root[data-places-sheet="active"] .places-sheet-handle:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -3px;
+  }
+
+  :root[data-places-sheet="active"] .places-sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 0.75rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  :root[data-places-sheet="active"] .places-sheet-body .places-list {
+    padding-bottom: 1.5rem;
+  }
+
+  :root[data-places-sheet="active"] .places-sheet-body .places-empty {
+    margin-bottom: 1.5rem;
+  }
+}
+
 /* Controls footer keeps count and Clear button compact without overflow. */
 .places-controls-footer {
   display: flex;
@@ -1508,7 +1640,7 @@
   }
 
   .leaflet-popup-content {
-    max-height: 11.5rem;
+    max-height: min(11.5rem, calc(100dvh - var(--menubar-height, 5.5rem) - 13rem));
     margin: 0.1rem 2.9rem 0.15rem 0.2rem;
     overflow-y: auto;
     overflow-x: hidden;

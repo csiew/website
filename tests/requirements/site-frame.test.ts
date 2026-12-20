@@ -193,6 +193,20 @@ describe("site frame requirements", () => {
     expect(layout).not.toContain("showHeader");
     expect(layout).toMatch(/import\s+SiteFooter\s+from\s+["'][^"']*SiteFooter\.astro["']/);
 
+    expect(menuBar, "MenuBar adds the sticky modifier only on /places").toMatch(
+      /class:list=\{\s*\[\s*"menubar",\s*\{\s*"menubar--sticky"\s*:\s*page\s*===\s*"places"\s*\}\s*\]\s*\}/
+    );
+    const chrome = read("src/styles/site-chrome.css");
+    const stickyBlock = chrome.match(/\.menubar--sticky\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(stickyBlock, ".menubar--sticky exists").not.toBe("");
+    expect(stickyBlock, "sticky menubar is pinned to the viewport top").toMatch(/position:\s*sticky/);
+    expect(stickyBlock).toMatch(/top:\s*0\b/);
+    expect(stickyBlock, "sticky menubar sits above sheet and map layers").toMatch(/z-index:\s*2000\b/);
+    const baseMenubarBlock = chrome.match(/(?:^|\n)\.menubar\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(baseMenubarBlock, "base menubar remains relative on other pages").toMatch(
+      /position:\s*relative/
+    );
+
     const pageProps: [string, string][] = [
       ["src/pages/index.astro", 'page="home"'],
       ["src/pages/projects/index.astro", 'page="projects"'],

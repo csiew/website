@@ -1,0 +1,70 @@
+{
+  "slug": "places-mobile-sheet",
+  "status": "complete",
+  "summary": "Anchor the menubar to the top on /places only, turn the narrow-viewport Places sidebar into a floating paper bottom sheet with peek/half/full snaps, handle drag and fling, hidden footer and scroll lock, keep desktop and no-JavaScript fallbacks intact, and document and test the new requirements.",
+  "phases": [
+    {
+      "number": 1,
+      "title": "Sticky /places menubar",
+      "status": "complete",
+      "dependsOn": [],
+      "doc": "analysis.md"
+    },
+    {
+      "number": 2,
+      "title": "Mobile paper sheet layout, snap controls and map integration",
+      "status": "complete",
+      "dependsOn": [1],
+      "doc": "analysis.md"
+    },
+    {
+      "number": 3,
+      "title": "Handle drag, fling snapping and final verification",
+      "status": "complete",
+      "dependsOn": [2],
+      "doc": "analysis.md"
+    }
+  ],
+  "log": [
+    {
+      "date": "2026-12-20",
+      "phase": 0,
+      "note": "Analysis written and reviewed; issues in requirement sequencing, single-source constants, map padding, viewport handling and drag details fixed."
+    },
+    {
+      "date": "2026-12-20",
+      "phase": 1,
+      "note": "Added places-only menubar--sticky modifier, sticky CSS, scroll padding, unit/e2e coverage and WEB-FRAME-002/003 updates."
+    },
+    {
+      "date": "2026-12-20",
+      "phase": 2,
+      "note": "Added pure places-sheet model, sheet controller, handle/body markup, active mobile paper sheet CSS, footer hiding, scroll lock, inert/focus handling, selection-to-peek, map padding and popup clearance, viewport/resize handling, and WEB-PLACES-002/003/004/005/006/007/008 updates with tests."
+    },
+    {
+      "date": "2026-12-20",
+      "phase": 3,
+      "note": "Added handle drag, clamping, fling resolution, click suppression, WEB-PLACES-009 docs and tests, visual screenshots, and completed full checks and review."
+    },
+    {
+      "date": "2026-12-20",
+      "phase": 3,
+      "note": "Review fixes: sheet height now follows visible snap height so the card bottom gap and rounded corners stay in view at every snap, peek body collapses to 0px, keyboard activation bypasses drag click suppression, breakpoint crossings refit the map, plus tests for Space, pointercancel, immediate keyboard-after-touch and breakpoint marker visibility."
+    },
+    {
+      "date": "2026-12-20",
+      "phase": 3,
+      "note": "Second review fixes: capped half sheet with SHEET_HALF_MIN_MAP_BAND_PX so short/landscape viewports keep a usable map, clamped fit/map padding to leave a positive band, reduced mobile popup max-height relative to viewport, increased marker clearance, replaced layout border with inset edge ring for exact pixel geometry, added 844x390 and 390x450 to layout/map viewport matrices, updated requirements and analysis docs."
+    },
+    {
+      "date": "2026-12-20",
+      "phase": 3,
+      "note": "Third review fixes: subtracted bottomInset from the 200px map band cap, added distinct-place-sheet-snap helpers so a degenerate half collapses like peek and click/drag/keyboard cycling skips it, updateAria on geometry recompute, restored exact 44px marker layout-size checks, clarified clamp comment, added 568x320 degenerate e2e coverage and updated docs."
+    },
+    {
+      "date": "2026-12-20",
+      "phase": 3,
+      "note": "Final clean review follow-ups: close the area picker popover whenever geometry makes the sheet body inert, share SHEET_SNAP_EPSILON_PX/isPlaceSheetSnapExpanded between snap cycle and aria state, mirror new links in index.md, and correct the mapPadding formula in the plan doc."
+    }
+  ]
+}

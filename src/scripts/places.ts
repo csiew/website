@@ -14,6 +14,16 @@ import {
   type PlacesState,
 } from "../lib/places";
 import { GLYPHS } from "../lib/glyphs";
+import { DESKTOP_MEDIA_QUERY, SHEET_TOP_GAP_PX } from "../lib/places-sheet";
+import { createPlacesSheet } from "./places-sheet";
+
+// Marker hit area plus popup-tip offset below the popup, keeping selected markers above the sheet.
+const MAP_MARKER_CLEARANCE_PX = 44;
+// Minimum map band kept for a positive popup/fit area. On very short maps the clamp
+// below can reduce sheet clearance as a last resort so the band never goes negative.
+const MAP_MIN_POPUP_BAND_PX = 64;
+const MAP_FIT_BAND_FRACTION = 0.25;
+const MAP_MAX_FIT_BAND_PX = 96;
 
 const MARKER_ICON_HTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 36" width="28" height="36" aria-hidden="true" focusable="false"><path class="place-marker-shape" d="M14 1.5C7.2 1.5 2 6.6 2 13.1c0 7.4 8.8 15.6 11.2 20.2.5.9 1.7.9 2.2 0C17.8 28.7 26 20.5 26 13.1 26 6.6 20.8 1.5 14 1.5Z"/><circle class="place-marker-core" cx="14" cy="13" r="4.5"/></svg>`;
 
@@ -129,9 +139,23 @@ function initPlaces(): void {
   const emptyEl = root.querySelector<HTMLElement>("[data-places-empty]");
   const mapEl = root.querySelector<HTMLElement>("[data-places-map]");
   const sidebarEl = root.querySelector<HTMLElement>(".places-sidebar");
+  const sheetHandleEl = root.querySelector<HTMLButtonElement>("[data-places-sheet-handle]");
+  const sheetBodyEl = root.querySelector<HTMLElement>("[data-places-sheet-body]");
   const fallbackEl = root.querySelector<HTMLElement>("[data-places-map-fallback]");
   const dataEl = root.querySelector<HTMLScriptElement>("script[data-places-data]");
-  if (!countEl || !listEl || !emptyEl || !mapEl || !fallbackEl || !dataEl) return;
+  if (
+    !countEl ||
+    !listEl ||
+    !emptyEl ||
+    !mapEl ||
+    !sidebarEl ||
+    !sheetHandleEl ||
+    !sheetBodyEl ||
+    !fallbackEl ||
+    !dataEl
+  ) {
+    return;
+  }
 
   let places: Place[];
   try {
@@ -142,6 +166,7 @@ function initPlaces(): void {
     return;
   }
 
+  const sidebarNode = sidebarEl;
   const searchField = searchInput;
   const categoryField = categorySelect;
   const tagField = tagSelect;
@@ -181,6 +206,17 @@ function initPlaces(): void {
   let visiblePlaceIds = new Set<string>();
   let syncingMarkers = false;
 
+  const placesSheet = createPlacesSheet(
+    {
+      sidebar: sidebarNode,
+      handle: sheetHandleEl,
+      body: sheetBodyEl,
+      header: document.querySelector<HTMLElement>("header.menubar"),
+    },
+    { initialSnap: initialSelectedPlaceId !== null ? "peek" : "half" }
+  );
+  placesSheet.start();
+
   const map = new L.Map(mapEl, {
     zoomControl: false,
     zoomAnimation: !reducedMotion,
@@ -208,8 +244,8 @@ function initPlaces(): void {
   function mapPadding(): { topLeft: L.Point; bottomRight: L.Point } {
     const mapRect = mapNode.getBoundingClientRect();
     let left = 16;
-    if (window.matchMedia("(min-width: 64rem)").matches && sidebarEl) {
-      const sidebarRect = sidebarEl.getBoundingClientRect();
+    if (window.matchMedia(DESKTOP_MEDIA_QUERY).matches) {
+      const sidebarRect = sidebarNode.getBoundingClientRect();
       left = Math.max(16, sidebarRect.right - mapRect.left + 16);
     }
 
@@ -241,18 +277,51 @@ function initPlaces(): void {
     if (attributionRect && !attributionAtTop) {
       bottom += mapRect.bottom - attributionRect.top + 8;
     }
+    if (placesSheet.isActive()) {
+      // Reserve the sheet height, the top gap and the marker hit area above the sheet.
+      bottom = Math.max(
+        bottom,
+        placesSheet.mapPaddingBottom() + SHEET_TOP_GAP_PX + MAP_MARKER_CLEARANCE_PX
+      );
+    }
+
+    // Clamp vertical padding to keep a positive popup band. On very short maps this
+    // can reduce sheet clearance as a last resort so fit/autoPan never see a negative band.
+    const mapHeight = mapRect.height;
+    if (mapHeight > 0) {
+      const minBand = Math.min(MAP_MIN_POPUP_BAND_PX, mapHeight);
+      const maxTop = Math.max(0, mapHeight - minBand);
+      top = Math.min(top, maxTop);
+      const maxBottom = Math.max(0, mapHeight - top - minBand);
+      bottom = Math.min(bottom, maxBottom);
+    }
 
     return { topLeft: L.point(left, top), bottomRight: L.point(16, bottom) };
   }
 
   function fitPadding(): { topLeft: L.Point; bottomRight: L.Point } {
     const padding = mapPadding();
+    const size = map.getSize();
+    let top = padding.topLeft.y + 36;
+    let bottom = padding.bottomRight.y;
+    const minBand = Math.min(
+      MAP_MAX_FIT_BAND_PX,
+      Math.max(0, size.y) * MAP_FIT_BAND_FRACTION
+    );
+    const limit = Math.max(0, size.y - minBand);
+    if (top + bottom > limit) {
+      top = Math.min(top, padding.topLeft.y);
+    }
+    if (top + bottom > limit) {
+      bottom = Math.max(0, limit - top);
+    }
+    if (top + bottom > limit) {
+      top = Math.max(0, limit - bottom);
+    }
+
     return {
-      topLeft: L.point(padding.topLeft.x + 24, padding.topLeft.y + 36),
-      bottomRight: L.point(
-        padding.bottomRight.x + 24,
-        Math.max(padding.bottomRight.y, 32)
-      ),
+      topLeft: L.point(padding.topLeft.x + 24, top),
+      bottomRight: L.point(padding.bottomRight.x + 24, bottom),
     };
   }
 
@@ -495,8 +564,11 @@ function initPlaces(): void {
     if (!visiblePlaceIds.has(id)) return;
     changeSelection(id);
     syncUrl();
+    if (placesSheet.isActive()) {
+      placesSheet.setSnap("peek");
+    }
     revealMarker(id);
-    if (window.matchMedia("(min-width: 64rem)").matches) {
+    if (window.matchMedia(DESKTOP_MEDIA_QUERY).matches) {
       const item = itemById.get(id);
       if (item) {
         item.scrollIntoView({ block: "nearest" });
@@ -711,6 +783,25 @@ function initPlaces(): void {
     });
     markersById.set(place.id, marker);
   }
+
+  placesSheet.setCallbacks({
+    onSnapChange: (snap) => {
+      if (snap === "peek" && !areaPopoverNode.hidden) {
+        setAreaPopoverOpen(false);
+      }
+      syncPopupPadding();
+    },
+    onLayoutChange: () => {
+      if (sheetBodyEl.inert && !areaPopoverNode.hidden) {
+        setAreaPopoverOpen(false);
+      }
+      syncPopupPadding();
+    },
+    onSheetModeChange: () => {
+      map.invalidateSize();
+      refresh();
+    },
+  });
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();

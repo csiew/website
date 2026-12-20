@@ -3,6 +3,12 @@
   background: var(--paper);
 }
 
+.menubar--sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2000;
+}
+
 .menubar-sheet {
   position: absolute;
   inset: 0;
