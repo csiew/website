@@ -66,6 +66,84 @@ async function posterSnapshot(page: Page): Promise<string> {
   });
 }
 
+async function contactCardSnapshot(page: Page) {
+  const card = page.locator(".home-poster > section#contact.home-contact-card");
+  await expect(card).toBeVisible();
+  const cardStyle = await card.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      backgroundColor: style.backgroundColor,
+      leatherBase: style.getPropertyValue("--leather-base").trim(),
+      rim: style.getPropertyValue("--rim").trim(),
+      sheen: style.getPropertyValue("--leather-sheen").trim(),
+      backgroundImage: style.backgroundImage,
+      color: style.color
+    };
+  });
+  const titleColor = await card
+    .locator("h2.home-contact-card-title")
+    .evaluate((element) => getComputedStyle(element).color);
+  const linkColor = await card
+    .locator(".home-contact-links a")
+    .first()
+    .evaluate((element) => getComputedStyle(element).color);
+  const tiles = await card.locator(".home-contact-links a").evaluateAll((links) =>
+    links.map((element) => {
+      const style = getComputedStyle(element);
+      return {
+        backgroundColor: style.backgroundColor,
+        patch: style.getPropertyValue("--patch").trim(),
+        rim: style.getPropertyValue("--rim").trim(),
+        sheen: style.getPropertyValue("--leather-sheen").trim(),
+        backgroundImage: style.backgroundImage,
+        texture: style.getPropertyValue("--leather-texture").trim()
+      };
+    })
+  );
+  const stitches = await card.evaluate((element) => {
+    const read = (svg: Element | null) => {
+      if (!svg) return null;
+      const base = svg.querySelector(".stitch-base");
+      return {
+        thread: getComputedStyle(svg).getPropertyValue("--thread").trim(),
+        stroke: base ? getComputedStyle(base).stroke : ""
+      };
+    };
+    return {
+      card: read(element.querySelector(":scope > .home-contact-stitch")),
+      tile: read(element.querySelector(".home-contact-links a > .home-contact-stitch"))
+    };
+  });
+  return { cardStyle, titleColor, linkColor, tiles, stitches };
+}
+
+const DARK_CARD_TINT = "linear-gradient(#120b07cc, #120b07cc)";
+const DARK_TILE_TINT = "linear-gradient(#120b0799, #120b0799)";
+
+function expectDarkContactStyles(snapshot: Awaited<ReturnType<typeof contactCardSnapshot>>) {
+  expect(snapshot.cardStyle.backgroundColor).toBe("rgb(61, 50, 38)");
+  expect(snapshot.cardStyle.leatherBase).toBe("#3d3226");
+  expect(snapshot.cardStyle.rim).toBe("#9a6f43");
+  expect(snapshot.cardStyle.sheen.endsWith(DARK_CARD_TINT), "card dark tint is the last sheen layer").toBe(true);
+  expect(snapshot.cardStyle.backgroundImage).toContain("/leather-card.webp");
+  expect(snapshot.cardStyle.color).toBe("rgb(243, 239, 230)");
+  expect(snapshot.titleColor).toBe("rgb(230, 200, 147)");
+  expect(snapshot.linkColor).toBe("rgb(243, 239, 230)");
+  expect(snapshot.tiles).toHaveLength(6);
+  for (const [index, tile] of snapshot.tiles.entries()) {
+    expect(tile.backgroundColor).toBe("rgb(76, 49, 29)");
+    expect(tile.patch).toBe("#4c311d");
+    expect(tile.rim).toBe("#8b6239");
+    expect(tile.sheen.endsWith(DARK_TILE_TINT), "tile dark tint is the last sheen layer").toBe(true);
+    expect(tile.texture).toContain(`/leather-tile-${index + 2}.webp`);
+    expect(tile.backgroundImage).toContain(`/leather-tile-${index + 2}.webp`);
+  }
+  expect(snapshot.stitches.card?.thread, "card stitch thread is set").toBeTruthy();
+  expect(snapshot.stitches.card?.stroke, "card stitch stroke resolves").toBeTruthy();
+  expect(snapshot.stitches.tile?.thread, "tile stitch thread is set").toBeTruthy();
+  expect(snapshot.stitches.tile?.stroke, "tile stitch stroke resolves").toBeTruthy();
+}
+
 test("WEB-HOME-001: shows the three-stanza prose homepage under the yellow Home tab without the old outline", async ({ page }) => {
   await page.goto("/");
 
@@ -591,6 +669,75 @@ test("WEB-HOME-005: renders the hybrid leather contact card with digitally embro
       await expect(plain.locator("#contact").getByRole("link", { name: `${name} (external link)` })).toHaveCount(1);
       await expect(plain.locator(`.home-contact-label[data-contact-label="${name}"]`)).toHaveCount(1);
     }
+  } finally {
+    await context.close();
+  }
+});
+
+test("WEB-HOME-006: applies the dark contact-card skin in dark theme and restores light on explicit Light choice", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const card = page.locator(".home-poster > section#contact.home-contact-card");
+  const dark = await contactCardSnapshot(page);
+  expectDarkContactStyles(dark);
+
+  let focusedContact = false;
+  for (let step = 0; step < 15; step++) {
+    await page.keyboard.press("Tab");
+    focusedContact = await page.evaluate(() => Boolean(document.activeElement?.closest("#contact")));
+    if (focusedContact) break;
+  }
+  expect(focusedContact, "keyboard focus reaches a contact link").toBe(true);
+  const focus = await page.evaluate(() => {
+    const element = document.activeElement;
+    if (!(element instanceof HTMLElement)) return null;
+    const style = getComputedStyle(element);
+    return {
+      focusVisible: element.matches(":focus-visible"),
+      outlineColor: style.outlineColor,
+      outlineStyle: style.outlineStyle,
+      outlineWidth: style.outlineWidth
+    };
+  });
+  expect(focus?.focusVisible).toBe(true);
+  expect(focus?.outlineStyle).not.toBe("none");
+  expect(focus?.outlineColor).toBe("rgb(243, 239, 230)");
+  expect(parseFloat(focus?.outlineWidth ?? "0")).toBeGreaterThan(0);
+
+  const themeButton = page.locator("footer [data-theme-cycle]");
+  await expect(themeButton).toHaveAttribute("aria-label", /Theme: Auto/);
+  await themeButton.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(card).toBeVisible();
+  const light = await contactCardSnapshot(page);
+  expect(light.cardStyle.backgroundColor).toBe("rgb(233, 205, 160)");
+  expect(light.cardStyle.sheen).not.toBe(dark.cardStyle.sheen);
+  expect(light.cardStyle.sheen.endsWith(DARK_CARD_TINT)).toBe(false);
+  expect(light.titleColor).toBe("rgb(86, 66, 42)");
+  expect(light.linkColor).toBe("rgb(33, 29, 21)");
+  expect(light.tiles).toHaveLength(6);
+  for (const tile of light.tiles) {
+    expect(tile.backgroundColor).toBe("rgb(162, 105, 63)");
+    expect(tile.patch).toBe("#a2693f");
+  }
+  expect(dark.stitches.card?.thread).not.toBe(light.stitches.card?.thread);
+  expect(dark.stitches.card?.stroke).not.toBe(light.stitches.card?.stroke);
+  expect(dark.stitches.tile?.thread).not.toBe(light.stitches.tile?.thread);
+  expect(dark.stitches.tile?.stroke).not.toBe(light.stitches.tile?.stroke);
+});
+
+test("WEB-HOME-006: applies the dark contact-card skin without JavaScript in a dark system theme", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: "dark" });
+  const plain = await context.newPage();
+  try {
+    await plain.setViewportSize({ width: 390, height: 844 });
+    await plain.goto("/");
+    expect(await plain.locator("html").getAttribute("data-theme")).toBeNull();
+    expect(await plain.locator("html").getAttribute("data-theme-preference")).toBeNull();
+    const dark = await contactCardSnapshot(plain);
+    expectDarkContactStyles(dark);
   } finally {
     await context.close();
   }

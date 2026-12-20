@@ -116,7 +116,6 @@
   --thread: color-mix(in srgb, #e9cda0 35%, #5c3f23);
 }
 
-
 .home-contact-icon {
   position: relative;
   z-index: 3;
@@ -140,4 +139,61 @@
   font-family: var(--font-display);
   font-weight: 800;
   letter-spacing: -0.02em;
+}
+
+/* Dark theme contact card text, focus and stitch thread overrides. */
+:root[data-theme="dark"] .home-contact-card {
+  color: #f3efe6;
+}
+
+:root[data-theme="dark"] .home-contact-card-title {
+  color: #e6c893;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme="dark"] .home-contact-links a,
+:root[data-theme="dark"] .home-contact-links a:hover {
+  color: #f3efe6;
+}
+
+:root[data-theme="dark"] .home-contact-links a:focus-visible {
+  outline: 2px solid #f3efe6;
+  outline-offset: 2px;
+}
+
+:root[data-theme="dark"] .home-contact-card > .home-contact-stitch {
+  --thread: color-mix(in srgb, #f0d7a8 65%, #7d5630);
+}
+
+:root[data-theme="dark"] .home-contact-links a > .home-contact-stitch {
+  --thread: color-mix(in srgb, #e9cda0 58%, #6b4526);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .home-contact-card {
+    color: #f3efe6;
+  }
+
+  :root:not([data-theme]) .home-contact-card-title {
+    color: #e6c893;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  }
+
+  :root:not([data-theme]) .home-contact-links a,
+  :root:not([data-theme]) .home-contact-links a:hover {
+    color: #f3efe6;
+  }
+
+  :root:not([data-theme]) .home-contact-links a:focus-visible {
+    outline: 2px solid #f3efe6;
+    outline-offset: 2px;
+  }
+
+  :root:not([data-theme]) .home-contact-card > .home-contact-stitch {
+    --thread: color-mix(in srgb, #f0d7a8 65%, #7d5630);
+  }
+
+  :root:not([data-theme]) .home-contact-links a > .home-contact-stitch {
+    --thread: color-mix(in srgb, #e9cda0 58%, #6b4526);
+  }
 }

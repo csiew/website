@@ -70,6 +70,103 @@
     inset 1px 1px 0 rgba(255, 242, 214, 0.2);
 }
 
+/* Dark theme reuses the same leather textures with dark skin tokens and a dark tint layer last in --leather-sheen. */
+:root[data-theme="dark"] .leather-piece--card {
+  --rim: #9a6f43;
+  --leather-base: #3d3226;
+  --leather-shadow:
+    inset 1px 1px 0 rgba(255, 232, 199, 0.16),
+    inset -2px -2px 2px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--rim) 58%, #24160c),
+    inset 0 0 0 3px color-mix(in srgb, var(--rim) 42%, #5e4326),
+    inset 0 0 28px rgba(0, 0, 0, 0.3),
+    1px 2px 0 color-mix(in srgb, var(--rim) 40%, #1c1109),
+    2px 4px 0 color-mix(in srgb, var(--rim) 26%, #120b06),
+    2px 5px 3px rgba(0, 0, 0, 0.5),
+    0 10px 18px rgba(0, 0, 0, 0.32),
+    0 22px 38px rgba(0, 0, 0, 0.28);
+  --leather-sheen:
+    radial-gradient(ellipse 68% 56% at 22% 16%, rgba(255, 232, 194, 0.1), rgba(255, 232, 194, 0) 58%),
+    linear-gradient(126deg, rgba(255, 232, 194, 0.06) 0%, rgba(255, 232, 194, 0) 32%, rgba(0, 0, 0, 0.14) 62%, rgba(0, 0, 0, 0.32) 100%),
+    linear-gradient(rgba(18, 11, 7, 0.8), rgba(18, 11, 7, 0.8));
+  --leather-sheen-inset:
+    inset 0 0 24px rgba(0, 0, 0, 0.28),
+    inset 1px 1px 0 rgba(255, 232, 199, 0.12);
+}
+
+:root[data-theme="dark"] .leather-piece--tile {
+  --patch: #4c311d;
+  --rim: #8b6239;
+  --leather-shadow:
+    inset 1px 1px 0 rgba(255, 232, 199, 0.15),
+    inset -2px -2px 2px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--rim) 58%, #22150b),
+    inset 0 0 0 3px color-mix(in srgb, var(--rim) 42%, #5a3f25),
+    inset 0 0 18px rgba(0, 0, 0, 0.32),
+    0.5px 1px 0 rgba(0, 0, 0, 0.35),
+    1px 2px 0 color-mix(in srgb, var(--rim) 40%, #1d120a),
+    2px 3px 0 color-mix(in srgb, var(--rim) 26%, #120b06),
+    2px 4px 2px rgba(0, 0, 0, 0.5),
+    0 1px 1px rgba(0, 0, 0, 0.55),
+    0 7px 12px rgba(0, 0, 0, 0.35);
+  --leather-sheen:
+    radial-gradient(ellipse 72% 58% at 22% 16%, rgba(255, 230, 190, 0.13), rgba(255, 230, 190, 0) 56%),
+    linear-gradient(130deg, rgba(255, 230, 190, 0.07) 0%, rgba(255, 230, 190, 0.01) 30%, rgba(0, 0, 0, 0.12) 58%, rgba(0, 0, 0, 0.36) 100%),
+    linear-gradient(rgba(18, 11, 7, 0.6), rgba(18, 11, 7, 0.6));
+  --leather-sheen-inset:
+    inset 0 0 16px rgba(0, 0, 0, 0.32),
+    inset 1px 1px 0 rgba(255, 232, 199, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .leather-piece--card {
+    --rim: #9a6f43;
+    --leather-base: #3d3226;
+    --leather-shadow:
+      inset 1px 1px 0 rgba(255, 232, 199, 0.16),
+      inset -2px -2px 2px rgba(0, 0, 0, 0.55),
+      inset 0 0 0 1.5px color-mix(in srgb, var(--rim) 58%, #24160c),
+      inset 0 0 0 3px color-mix(in srgb, var(--rim) 42%, #5e4326),
+      inset 0 0 28px rgba(0, 0, 0, 0.3),
+      1px 2px 0 color-mix(in srgb, var(--rim) 40%, #1c1109),
+      2px 4px 0 color-mix(in srgb, var(--rim) 26%, #120b06),
+      2px 5px 3px rgba(0, 0, 0, 0.5),
+      0 10px 18px rgba(0, 0, 0, 0.32),
+      0 22px 38px rgba(0, 0, 0, 0.28);
+    --leather-sheen:
+      radial-gradient(ellipse 68% 56% at 22% 16%, rgba(255, 232, 194, 0.1), rgba(255, 232, 194, 0) 58%),
+      linear-gradient(126deg, rgba(255, 232, 194, 0.06) 0%, rgba(255, 232, 194, 0) 32%, rgba(0, 0, 0, 0.14) 62%, rgba(0, 0, 0, 0.32) 100%),
+      linear-gradient(rgba(18, 11, 7, 0.8), rgba(18, 11, 7, 0.8));
+    --leather-sheen-inset:
+      inset 0 0 24px rgba(0, 0, 0, 0.28),
+      inset 1px 1px 0 rgba(255, 232, 199, 0.12);
+  }
+
+  :root:not([data-theme]) .leather-piece--tile {
+    --patch: #4c311d;
+    --rim: #8b6239;
+    --leather-shadow:
+      inset 1px 1px 0 rgba(255, 232, 199, 0.15),
+      inset -2px -2px 2px rgba(0, 0, 0, 0.55),
+      inset 0 0 0 1.5px color-mix(in srgb, var(--rim) 58%, #22150b),
+      inset 0 0 0 3px color-mix(in srgb, var(--rim) 42%, #5a3f25),
+      inset 0 0 18px rgba(0, 0, 0, 0.32),
+      0.5px 1px 0 rgba(0, 0, 0, 0.35),
+      1px 2px 0 color-mix(in srgb, var(--rim) 40%, #1d120a),
+      2px 3px 0 color-mix(in srgb, var(--rim) 26%, #120b06),
+      2px 4px 2px rgba(0, 0, 0, 0.5),
+      0 1px 1px rgba(0, 0, 0, 0.55),
+      0 7px 12px rgba(0, 0, 0, 0.35);
+    --leather-sheen:
+      radial-gradient(ellipse 72% 58% at 22% 16%, rgba(255, 230, 190, 0.13), rgba(255, 230, 190, 0) 56%),
+      linear-gradient(130deg, rgba(255, 230, 190, 0.07) 0%, rgba(255, 230, 190, 0.01) 30%, rgba(0, 0, 0, 0.12) 58%, rgba(0, 0, 0, 0.36) 100%),
+      linear-gradient(rgba(18, 11, 7, 0.6), rgba(18, 11, 7, 0.6));
+    --leather-sheen-inset:
+      inset 0 0 16px rgba(0, 0, 0, 0.32),
+      inset 1px 1px 0 rgba(255, 232, 199, 0.14);
+  }
+}
+
 .paper-piece,
 .paper-popup .leaflet-popup-content-wrapper,
 button.paper-piece:hover,

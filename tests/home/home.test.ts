@@ -1344,4 +1344,108 @@ describe("home page requirements", () => {
       "stitching.css is imported before home.css so home layout overrides it"
     ).toBeLessThan(homeImportIndex);
   });
+
+  it("WEB-HOME-006: defines dark contact-card tokens and text, focus and thread overrides for both theme selectors", () => {
+    const surfacesCss = read("src/styles/surfaces.css");
+    const homeCss = read("src/styles/home.css");
+    const normalizeRule = (rule: string) => rule.replace(/\s+/g, " ").trim();
+    const cssValue = (rule: string, property: string) =>
+      rule.match(new RegExp(`${property}\\s*:\\s*([^;]+);`))?.[1].replace(/\s+/g, " ").trim() ?? "";
+
+    const darkCard = cssRule(surfacesCss, ':root[data-theme="dark"] .leather-piece--card');
+    const noJsCard = cssRule(surfacesCss, ":root:not([data-theme]) .leather-piece--card");
+    const darkTile = cssRule(surfacesCss, ':root[data-theme="dark"] .leather-piece--tile');
+    const noJsTile = cssRule(surfacesCss, ":root:not([data-theme]) .leather-piece--tile");
+    expect(darkCard, "surfaces.css defines dark card tokens").not.toBe("");
+    expect(darkTile, "surfaces.css defines dark tile tokens").not.toBe("");
+    expect(noJsCard, "surfaces.css defines no-JS dark card tokens").not.toBe("");
+    expect(noJsTile, "surfaces.css defines no-JS dark tile tokens").not.toBe("");
+    expect(normalizeRule(noJsCard), "no-JS dark card declarations match data-theme dark").toBe(normalizeRule(darkCard));
+    expect(normalizeRule(noJsTile), "no-JS dark tile declarations match data-theme dark").toBe(normalizeRule(darkTile));
+
+    const systemDarkSurfacesStart = surfacesCss.indexOf("@media (prefers-color-scheme: dark)");
+    expect(systemDarkSurfacesStart, "surfaces.css defines a system dark media block").toBeGreaterThanOrEqual(0);
+    const systemDarkSurfaces = surfacesCss.slice(systemDarkSurfacesStart);
+    expect(systemDarkSurfaces).toMatch(/:root:not\(\[data-theme\]\) \.leather-piece--card\s*\{/);
+    expect(systemDarkSurfaces).toMatch(/:root:not\(\[data-theme\]\) \.leather-piece--tile\s*\{/);
+
+    expect(cssValue(darkCard, "--rim")).toBe("#9a6f43");
+    expect(cssValue(darkCard, "--leather-base")).toBe("#3d3226");
+    expect(cssValue(darkCard, "--leather-shadow")).toBe(
+      "inset 1px 1px 0 rgba(255, 232, 199, 0.16), inset -2px -2px 2px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px color-mix(in srgb, var(--rim) 58%, #24160c), inset 0 0 0 3px color-mix(in srgb, var(--rim) 42%, #5e4326), inset 0 0 28px rgba(0, 0, 0, 0.3), 1px 2px 0 color-mix(in srgb, var(--rim) 40%, #1c1109), 2px 4px 0 color-mix(in srgb, var(--rim) 26%, #120b06), 2px 5px 3px rgba(0, 0, 0, 0.5), 0 10px 18px rgba(0, 0, 0, 0.32), 0 22px 38px rgba(0, 0, 0, 0.28)"
+    );
+    const cardSheen = cssValue(darkCard, "--leather-sheen");
+    expect(cardSheen).toBe(
+      "radial-gradient(ellipse 68% 56% at 22% 16%, rgba(255, 232, 194, 0.1), rgba(255, 232, 194, 0) 58%), linear-gradient(126deg, rgba(255, 232, 194, 0.06) 0%, rgba(255, 232, 194, 0) 32%, rgba(0, 0, 0, 0.14) 62%, rgba(0, 0, 0, 0.32) 100%), linear-gradient(rgba(18, 11, 7, 0.8), rgba(18, 11, 7, 0.8))"
+    );
+    expect(cardSheen.endsWith("linear-gradient(rgba(18, 11, 7, 0.8), rgba(18, 11, 7, 0.8))"), "card tint is last in sheen").toBe(true);
+    expect(cssValue(darkCard, "--leather-sheen-inset")).toBe(
+      "inset 0 0 24px rgba(0, 0, 0, 0.28), inset 1px 1px 0 rgba(255, 232, 199, 0.12)"
+    );
+
+    expect(cssValue(darkTile, "--patch")).toBe("#4c311d");
+    expect(cssValue(darkTile, "--rim")).toBe("#8b6239");
+    expect(cssValue(darkTile, "--leather-shadow")).toBe(
+      "inset 1px 1px 0 rgba(255, 232, 199, 0.15), inset -2px -2px 2px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px color-mix(in srgb, var(--rim) 58%, #22150b), inset 0 0 0 3px color-mix(in srgb, var(--rim) 42%, #5a3f25), inset 0 0 18px rgba(0, 0, 0, 0.32), 0.5px 1px 0 rgba(0, 0, 0, 0.35), 1px 2px 0 color-mix(in srgb, var(--rim) 40%, #1d120a), 2px 3px 0 color-mix(in srgb, var(--rim) 26%, #120b06), 2px 4px 2px rgba(0, 0, 0, 0.5), 0 1px 1px rgba(0, 0, 0, 0.55), 0 7px 12px rgba(0, 0, 0, 0.35)"
+    );
+    const tileSheen = cssValue(darkTile, "--leather-sheen");
+    expect(tileSheen).toBe(
+      "radial-gradient(ellipse 72% 58% at 22% 16%, rgba(255, 230, 190, 0.13), rgba(255, 230, 190, 0) 56%), linear-gradient(130deg, rgba(255, 230, 190, 0.07) 0%, rgba(255, 230, 190, 0.01) 30%, rgba(0, 0, 0, 0.12) 58%, rgba(0, 0, 0, 0.36) 100%), linear-gradient(rgba(18, 11, 7, 0.6), rgba(18, 11, 7, 0.6))"
+    );
+    expect(tileSheen.endsWith("linear-gradient(rgba(18, 11, 7, 0.6), rgba(18, 11, 7, 0.6))"), "tile tint is last in sheen").toBe(true);
+    expect(cssValue(darkTile, "--leather-sheen-inset")).toBe(
+      "inset 0 0 16px rgba(0, 0, 0, 0.32), inset 1px 1px 0 rgba(255, 232, 199, 0.14)"
+    );
+
+    const mirroredHomeSelectors = [
+      ".home-contact-card",
+      ".home-contact-card-title",
+      ".home-contact-links a:hover",
+      ".home-contact-links a:focus-visible",
+      ".home-contact-card > .home-contact-stitch",
+      ".home-contact-links a > .home-contact-stitch"
+    ];
+    for (const selector of mirroredHomeSelectors) {
+      const dark = cssRule(homeCss, `:root[data-theme="dark"] ${selector}`);
+      const fallback = cssRule(homeCss, `:root:not([data-theme]) ${selector}`);
+      expect(dark, `home.css defines dark ${selector}`).not.toBe("");
+      expect(fallback, `home.css defines no-JS dark ${selector}`).not.toBe("");
+      expect(normalizeRule(fallback), `${selector} no-JS mirrors dark rule`).toBe(normalizeRule(dark));
+    }
+    const systemDarkHomeStart = homeCss.indexOf("@media (prefers-color-scheme: dark)");
+    expect(systemDarkHomeStart, "home.css defines a system dark media block").toBeGreaterThanOrEqual(0);
+    const systemDarkHome = homeCss.slice(systemDarkHomeStart);
+    for (const selector of [
+      ".home-contact-card",
+      ".home-contact-card-title",
+      ".home-contact-links a:hover",
+      ".home-contact-links a:focus-visible",
+      ".home-contact-card > .home-contact-stitch",
+      ".home-contact-links a > .home-contact-stitch"
+    ]) {
+      expect(systemDarkHome, `system dark block contains ${selector}`).toMatch(
+        new RegExp(`:root:not\\(\\[data-theme\\]\\) ${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{`)
+      );
+    }
+    const squashedHome = normalizeRule(homeCss);
+    expect(squashedHome).toContain(
+      ':root[data-theme="dark"] .home-contact-links a, :root[data-theme="dark"] .home-contact-links a:hover { color: #f3efe6; }'
+    );
+    expect(squashedHome).toContain(
+      ":root:not([data-theme]) .home-contact-links a, :root:not([data-theme]) .home-contact-links a:hover { color: #f3efe6; }"
+    );
+    expect(cssRule(homeCss, ':root[data-theme="dark"] .home-contact-card')).toContain("color: #f3efe6");
+    const darkTitle = cssRule(homeCss, ':root[data-theme="dark"] .home-contact-card-title');
+    expect(darkTitle).toContain("color: #e6c893");
+    expect(darkTitle).toContain("text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55)");
+    const darkFocus = cssRule(homeCss, ':root[data-theme="dark"] .home-contact-links a:focus-visible');
+    expect(darkFocus).toContain("outline: 2px solid #f3efe6");
+    expect(darkFocus).toContain("outline-offset: 2px");
+    expect(cssRule(homeCss, ':root[data-theme="dark"] .home-contact-card > .home-contact-stitch')).toContain(
+      "--thread: color-mix(in srgb, #f0d7a8 65%, #7d5630)"
+    );
+    expect(cssRule(homeCss, ':root[data-theme="dark"] .home-contact-links a > .home-contact-stitch')).toContain(
+      "--thread: color-mix(in srgb, #e9cda0 58%, #6b4526)"
+    );
+  });
 });
