@@ -638,5 +638,21 @@
     "googleMapsUrl": "https://www.google.com/maps/place/Starview+Restaurant/@5.4122734,100.3171126,17z/data=!4m6!3m5!1s0x304ac3b8ddc1342b:0xd6c5275c4a71cf6c!8m2!3d5.4122681!4d100.3196875!16s%2Fg%2F11dyzcp1_8!18m1!1e1",
     "googleMapsShortUrl": "https://maps.app.goo.gl/JmnWfMjC5xLXu1cCA",
     "notes": ""
+  },
+  {
+    "id": "jajar-thai-street-foods",
+    "name": "Jajar Thai Street Foods ครัวคุณ จ๋า",
+    "description": "A Thai street-food restaurant serving tom yum, crab omelette, som tam and northern curry noodles.",
+    "category": "eat",
+    "tags": ["thai", "street food"],
+    "country": "Malaysia",
+    "city": "George Town",
+    "suburb": "Dato Keramat",
+    "address": "100B, Jalan Hutton, 10030 George Town, Pulau Pinang",
+    "latitude": 5.4206903,
+    "longitude": 100.3294689,
+    "googleMapsUrl": "https://www.google.com/maps/place/Jajar+Thai+Street+Foods+%E0%B8%84%E0%B8%A3%E0%B8%B1%E0%B8%A7%E0%B8%84%E0%B8%B8%E0%B8%93+%E0%B8%88%E0%B9%8B%E0%B8%B2/@5.4206956,100.326894,17z/data=!4m6!3m5!1s0x304ac37df3001949:0xa881d16adad64430!8m2!3d5.4206903!4d100.3294689!16s%2Fg%2F11x5khyvnf!18m1!1e1",
+    "googleMapsShortUrl": "https://maps.app.goo.gl/oA2niGBVSkRZKYX17",
+    "notes": ""
   }
 ]
